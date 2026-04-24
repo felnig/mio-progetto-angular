@@ -17,15 +17,15 @@ import { DashboardIntroComponent } from './components/dashboard-intro/dashboard-
     DashboardIntroComponent,
   ],
   template: `
-    <div class="min-h-screen bg-white">
-      <!-- Page container with vertical scrolling -->
+    <div class="min-h-screen bg-white flex flex-col">
+      <!-- Page wrapper with vertical scroll -->
       <div class="flex flex-col h-screen overflow-y-auto">
-        <!-- Intro section -->
+        <!-- Intro section (non-scrolling header-like) -->
         <app-dashboard-intro />
 
-        <!-- Grid section with pagination -->
-        <div class="flex-1 flex flex-col px-6 pb-6">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">Data Grid</h2>
+        <!-- Main content section with grid and pagination -->
+        <div class="flex-1 flex flex-col px-4 sm:px-6 pb-6 pt-6 overflow-y-auto">
+          <h2 class="text-lg sm:text-xl font-semibold text-gray-900 mb-4">Data Grid</h2>
 
           <!-- Pagination controls (top) -->
           <app-pagination-controls
@@ -35,16 +35,17 @@ import { DashboardIntroComponent } from './components/dashboard-intro/dashboard-
             [isLastPage]="paginationState().isLastPage"
             (previousPage)="goToPreviousPage()"
             (nextPage)="goToNextPage()"
+            class="mb-4"
           />
 
           <!-- Grid -->
           <app-grid
             [rows]="pageData()"
-            class="mt-4 flex-1"
+            class="flex-1 mb-4"
           />
 
           <!-- Pagination info -->
-          <div class="mt-4 text-center text-sm text-gray-600">
+          <div class="text-center text-sm text-gray-600">
             Page {{ paginationState().currentPage }} of {{ paginationState().totalPages }}
           </div>
         </div>
@@ -57,11 +58,11 @@ export class DashboardComponent implements OnInit {
   private mockDataService = inject(MockDataService);
   private paginationService = inject(PaginationService);
 
-  // Signals
+  // Signals for state management
   currentPageSignal = signal(1);
   allDataSignal = signal<GridRow[]>([]);
 
-  // Computed signals
+  // Computed signals for derived state
   pageData = computed(() =>
     this.paginationService.sliceData(
       this.allDataSignal(),
