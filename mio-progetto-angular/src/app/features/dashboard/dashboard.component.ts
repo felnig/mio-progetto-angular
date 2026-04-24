@@ -1,32 +1,101 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { AuthService } from '../login/services/auth.service';
+import { MockDataService } from './services/mock-data.service';
+import { PaginationService } from './services/pagination.service';
+import { GridRow } from './models/grid.model';
+import { GridComponent } from './components/grid/grid.component';
+import { PaginationControlsComponent } from './components/pagination-controls/pagination-controls.component';
+import { DashboardIntroComponent } from './components/dashboard-intro/dashboard-intro.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [
+    CommonModule,
+    GridComponent,
+    PaginationControlsComponent,
+    DashboardIntroComponent,
+  ],
   template: `
-    <div class="flex h-screen items-center justify-center bg-gray-50">
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 w-full sm:w-96 text-center">
-        <div class="mb-4">
-          <div class="mx-auto h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center mb-3">
-            <svg class="h-6 w-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
+    <div class="min-h-screen bg-white">
+      <!-- Page container with vertical scrolling -->
+      <div class="flex flex-col h-screen overflow-y-auto">
+        <!-- Intro section -->
+        <app-dashboard-intro />
+
+        <!-- Grid section with pagination -->
+        <div class="flex-1 flex flex-col px-6 pb-6">
+          <h2 class="text-lg font-semibold text-gray-900 mb-4">Data Grid</h2>
+
+          <!-- Pagination controls (top) -->
+          <app-pagination-controls
+            [currentPage]="paginationState().currentPage"
+            [totalPages]="paginationState().totalPages"
+            [isFirstPage]="paginationState().isFirstPage"
+            [isLastPage]="paginationState().isLastPage"
+            (previousPage)="goToPreviousPage()"
+            (nextPage)="goToNextPage()"
+          />
+
+          <!-- Grid -->
+          <app-grid
+            [rows]="pageData()"
+            class="mt-4 flex-1"
+          />
+
+          <!-- Pagination info -->
+          <div class="mt-4 text-center text-sm text-gray-600">
+            Page {{ paginationState().currentPage }} of {{ paginationState().totalPages }}
           </div>
-          <h1 class="text-xl font-semibold text-gray-900">Welcome back</h1>
-          @if (user$ | async; as user) {
-            <p class="mt-1 text-sm text-gray-500">{{ user.email }}</p>
-          }
         </div>
-        <p class="text-xs text-gray-400 mt-4">You are authenticated. Session is in-memory only.</p>
       </div>
     </div>
   `,
+  styles: [],
 })
-export class DashboardComponent {
-  private authService = inject(AuthService);
-  user$ = this.authService.user$;
+export class DashboardComponent implements OnInit {
+  private mockDataService = inject(MockDataService);
+  private paginationService = inject(PaginationService);
+
+  // Signals
+  currentPageSignal = signal(1);
+  allDataSignal = signal<GridRow[]>([]);
+
+  // Computed signals
+  pageData = computed(() =>
+    this.paginationService.sliceData(
+      this.allDataSignal(),
+      this.currentPageSignal(),
+      10,
+    ),
+  );
+
+  paginationState = computed(() =>
+    this.paginationService.getPaginationState(
+      this.currentPageSignal(),
+      this.allDataSignal().length,
+      10,
+    ),
+  );
+
+  ngOnInit(): void {
+    // Load mock data
+    const data = this.mockDataService.generateRows(100);
+    this.allDataSignal.set(data);
+  }
+
+  goToPreviousPage(): void {
+    const current = this.currentPageSignal();
+    if (current > 1) {
+      this.currentPageSignal.set(current - 1);
+    }
+  }
+
+  goToNextPage(): void {
+    const current = this.currentPageSignal();
+    const total = this.paginationState().totalPages;
+    if (current < total) {
+      this.currentPageSignal.set(current + 1);
+    }
+  }
 }
