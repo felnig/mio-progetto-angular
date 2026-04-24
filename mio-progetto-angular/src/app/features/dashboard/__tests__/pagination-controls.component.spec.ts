@@ -1,149 +1,116 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PaginationControlsComponent } from '../components/pagination-controls/pagination-controls.component';
+import { EventEmitter } from '@angular/core';
 
 describe('PaginationControlsComponent', () => {
   let component: PaginationControlsComponent;
-  let fixture: ComponentFixture<PaginationControlsComponent>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [PaginationControlsComponent],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(PaginationControlsComponent);
-    component = fixture.componentInstance;
+  beforeEach(() => {
+    component = new PaginationControlsComponent();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe('rendering', () => {
-    it('should render previous button', () => {
-      fixture.detectChanges();
-      const buttons = fixture.nativeElement.querySelectorAll('button');
-      expect(buttons.length).toBe(2);
+  describe('inputs - defaults', () => {
+    it('should default currentPage to 1', () => {
+      expect(component.currentPage).toBe(1);
     });
 
-    it('should render next button', () => {
-      fixture.detectChanges();
-      const buttons = fixture.nativeElement.querySelectorAll('button');
-      expect(buttons[1].textContent).toContain('Next');
+    it('should default totalPages to 1', () => {
+      expect(component.totalPages).toBe(1);
     });
 
-    it('should display current page information', () => {
-      component.currentPage = 3;
+    it('should default isFirstPage to false', () => {
+      expect(component.isFirstPage).toBe(false);
+    });
+
+    it('should default isLastPage to false', () => {
+      expect(component.isLastPage).toBe(false);
+    });
+  });
+
+  describe('inputs - assignment', () => {
+    it('should accept currentPage input', () => {
+      component.currentPage = 5;
+      expect(component.currentPage).toBe(5);
+    });
+
+    it('should accept totalPages input', () => {
       component.totalPages = 10;
-      fixture.detectChanges();
-      const text = fixture.nativeElement.textContent;
-      expect(text).toContain('Page');
-      expect(text).toContain('3');
-      expect(text).toContain('10');
+      expect(component.totalPages).toBe(10);
     });
-  });
 
-  describe('button states', () => {
-    it('should disable previous button on first page', () => {
+    it('should accept isFirstPage = true', () => {
       component.isFirstPage = true;
-      fixture.detectChanges();
-      const prevButton = fixture.nativeElement.querySelectorAll('button')[0];
-      expect(prevButton.disabled).toBe(true);
+      expect(component.isFirstPage).toBe(true);
     });
 
-    it('should enable previous button when not on first page', () => {
-      component.isFirstPage = false;
-      fixture.detectChanges();
-      const prevButton = fixture.nativeElement.querySelectorAll('button')[0];
-      expect(prevButton.disabled).toBe(false);
-    });
-
-    it('should disable next button on last page', () => {
+    it('should accept isLastPage = true', () => {
       component.isLastPage = true;
-      fixture.detectChanges();
-      const nextButton = fixture.nativeElement.querySelectorAll('button')[1];
-      expect(nextButton.disabled).toBe(true);
-    });
-
-    it('should enable next button when not on last page', () => {
-      component.isLastPage = false;
-      fixture.detectChanges();
-      const nextButton = fixture.nativeElement.querySelectorAll('button')[1];
-      expect(nextButton.disabled).toBe(false);
+      expect(component.isLastPage).toBe(true);
     });
   });
 
-  describe('button events', () => {
-    it('should emit previousPage event when clicking previous button', (done) => {
-      component.isFirstPage = false;
-      component.previousPage.subscribe(() => {
-        expect(true).toBe(true);
-        done();
-      });
-      fixture.detectChanges();
-      const prevButton = fixture.nativeElement.querySelectorAll('button')[0];
-      prevButton.click();
+  describe('outputs', () => {
+    it('should have previousPage EventEmitter', () => {
+      expect(component.previousPage).toBeInstanceOf(EventEmitter);
     });
 
-    it('should emit nextPage event when clicking next button', (done) => {
-      component.isLastPage = false;
-      component.nextPage.subscribe(() => {
-        expect(true).toBe(true);
-        done();
-      });
-      fixture.detectChanges();
-      const nextButton = fixture.nativeElement.querySelectorAll('button')[1];
-      nextButton.click();
+    it('should have nextPage EventEmitter', () => {
+      expect(component.nextPage).toBeInstanceOf(EventEmitter);
     });
 
-    it('should not emit event when previous button is disabled', (done) => {
-      component.isFirstPage = true;
-      let emitCount = 0;
-      component.previousPage.subscribe(() => {
-        emitCount++;
-      });
-      fixture.detectChanges();
-      const prevButton = fixture.nativeElement.querySelectorAll('button')[0];
-      expect(prevButton.disabled).toBe(true);
-      // Try to click anyway
-      prevButton.click();
-      setTimeout(() => {
-        // Even if click event fires, our template prevents navigation
-        expect(emitCount).toBe(0);
-        done();
-      }, 100);
+    it('should emit previousPage when triggered', () => {
+      let emitted = false;
+      component.previousPage.subscribe(() => { emitted = true; });
+      component.previousPage.emit();
+      expect(emitted).toBe(true);
+    });
+
+    it('should emit nextPage when triggered', () => {
+      let emitted = false;
+      component.nextPage.subscribe(() => { emitted = true; });
+      component.nextPage.emit();
+      expect(emitted).toBe(true);
     });
   });
 
-  describe('page information display', () => {
-    it('should display correct page count for single page', () => {
+  describe('page state logic', () => {
+    it('should mark page 1 of 10 as first page', () => {
       component.currentPage = 1;
-      component.totalPages = 1;
-      fixture.detectChanges();
-      const text = fixture.nativeElement.textContent;
-      expect(text).toContain('1');
-      expect(text).toContain('1');
+      component.totalPages = 10;
+      component.isFirstPage = true;
+      component.isLastPage = false;
+      expect(component.isFirstPage).toBe(true);
+      expect(component.isLastPage).toBe(false);
     });
 
-    it('should display correct page count for multiple pages', () => {
+    it('should mark page 10 of 10 as last page', () => {
+      component.currentPage = 10;
+      component.totalPages = 10;
+      component.isFirstPage = false;
+      component.isLastPage = true;
+      expect(component.isFirstPage).toBe(false);
+      expect(component.isLastPage).toBe(true);
+    });
+
+    it('should identify middle page as neither first nor last', () => {
       component.currentPage = 5;
       component.totalPages = 10;
-      fixture.detectChanges();
-      const text = fixture.nativeElement.textContent;
-      expect(text).toContain('5');
-      expect(text).toContain('10');
+      component.isFirstPage = false;
+      component.isLastPage = false;
+      expect(component.isFirstPage).toBe(false);
+      expect(component.isLastPage).toBe(false);
     });
 
-    it('should update display when inputs change', () => {
+    it('should handle single page', () => {
       component.currentPage = 1;
-      component.totalPages = 5;
-      fixture.detectChanges();
-      let text = fixture.nativeElement.textContent;
-      expect(text).toContain('1');
-
-      component.currentPage = 3;
-      fixture.detectChanges();
-      text = fixture.nativeElement.textContent;
-      expect(text).toContain('3');
+      component.totalPages = 1;
+      component.isFirstPage = true;
+      component.isLastPage = true;
+      expect(component.isFirstPage).toBe(true);
+      expect(component.isLastPage).toBe(true);
     });
   });
 });

@@ -1,17 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DashboardIntroComponent } from '../components/dashboard-intro/dashboard-intro.component';
-import { AuthService } from '../../features/login/services/auth.service';
+import { AuthService } from '../../../features/login/services/auth.service';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 describe('DashboardIntroComponent', () => {
   let component: DashboardIntroComponent;
   let fixture: ComponentFixture<DashboardIntroComponent>;
-  let mockAuthService: jasmine.SpyObj<AuthService>;
+  let mockAuthService: Partial<AuthService>;
 
   beforeEach(async () => {
-    mockAuthService = jasmine.createSpyObj('AuthService', [], {
-      user$: of({ email: 'test@example.com' }),
-    });
+    mockAuthService = {
+      user$: of({ id: '1', email: 'test@example.com', loginTime: new Date() }),
+    };
 
     await TestBed.configureTestingModule({
       imports: [DashboardIntroComponent],

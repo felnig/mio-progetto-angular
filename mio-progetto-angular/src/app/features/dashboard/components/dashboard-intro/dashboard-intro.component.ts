@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../features/login/services/auth.service';
+import { AuthService } from '../../../login/services/auth.service';
 
 @Component({
   selector: 'app-dashboard-intro',

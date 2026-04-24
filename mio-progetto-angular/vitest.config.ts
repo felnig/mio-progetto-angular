@@ -2,12 +2,13 @@ import { defineConfig } from 'vitest/config';
 import angular from '@analogjs/vite-plugin-angular';
 
 export default defineConfig({
-  plugins: [angular()],
+  plugins: [angular({ jit: true, tsconfig: './tsconfig.spec.json' })],
   test: {
     globals: true,
     environment: 'jsdom',
     setupFiles: ['vitest.setup.ts'],
-    css: true,
+    include: ['src/**/*.spec.ts'],
+    css: false,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
