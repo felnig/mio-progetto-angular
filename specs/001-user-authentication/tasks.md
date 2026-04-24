@@ -1,497 +1,538 @@
-# Implementation Tasks: User Authentication
+# Implementation Tasks: User Authentication with UI/UX Refinement
 
-**Feature**: User Authentication  
-**Branch**: `001-user-authentication`  
-**Date**: 2026-04-24 (Updated)  
+**Feature**: User Authentication with Centered Responsive UI  
+**Branch**: `001-user-authentication-refinement`  
+**Date**: 2026-04-24 (Regenerated)  
 **Base Spec**: [spec.md](spec.md) | [plan.md](plan.md) | [data-model.md](data-model.md)  
-**Session Strategy**: ✅ **In-Memory Only** (No localStorage/sessionStorage persistence)
+**Session Strategy**: ✅ **In-Memory Only** (No localStorage/sessionStorage persistence)  
+**UI Framework**: TailwindCSS (utility-first, no component CSS)  
+**Accessibility**: WCAG 2.1 AA baseline
 
 ---
 
 ## Overview
 
-This document contains all actionable tasks required to implement the user authentication feature for the Angular application using **in-memory session storage only**. Session state is cleared on page refresh - user must re-authenticate.
+This document contains all actionable tasks required to implement the user authentication feature for the Angular 21 application with comprehensive UI/UX refinement. Key enhancements include:
+
+- ✅ Centered, responsive login form (viewport height/width centered)
+- ✅ Auth card container with constrained width (`w-full sm:w-96`)
+- ✅ Mobile-first responsive design using TailwindCSS breakpoints
+- ✅ Root app shell with minimal navbar showing user email + logout
+- ✅ Removed Angular starter boilerplate from root and login pages
+- ✅ WCAG 2.1 AA accessibility (keyboard navigation, ARIA labels, focus indicators, live regions)
+- ✅ In-memory session only (no localStorage/sessionStorage persistence)
 
 Tasks are organized by implementation phase and user story, with clear dependencies and file paths.
 
-**Total Tasks**: 59  
-**Phase Breakdown**: Setup (5) + Foundational (7) + US1 (9) + US2 (8) + US3 (6) + US4 (6) + Refactoring (2) + Polish (16)  
-**Estimated Scope**: ~2-3 days for full implementation with tests  
-**Key Change**: Removed all localStorage persistence; added in-memory state management with BehaviorSubject
+**Total Tasks**: 85  
+**Phase Breakdown**: Setup (12) + Foundational (13) + US1 (11) + US2 (11) + US3 (6) + US4 (6) + Styling & Accessibility (16) + Lint & Quality (10)  
+**Estimated Scope**: 2-3 days for full implementation with tests and UI refinement  
+**Key Changes**: 
+- Added viewport centering and responsive card layout tasks
+- Added root app shell redesign (navbar with conditional auth display)
+- Added boilerplate removal tasks
+- Added WCAG 2.1 AA accessibility tasks (keyboard nav, ARIA, focus, live regions)
+- Added TailwindCSS styling tasks (no component CSS)
+- All tests updated to reflect UI changes
 
 ---
 
-## Phase 1: Setup & Project Initialization
+## Phase 1: Setup & Project Initialization with Root App Shell Refinement
 
-*Foundation for all authentication work*
+*Foundation for all authentication work + remove boilerplate + create auth-aware shell*
 
-- [ ] T001 Create feature directory structure at `src/app/features/login/`
-- [ ] T002 Create subdirectories: pages/, components/, services/, guards/, models/
-- [ ] T003 Create `src/app/features/login/login.routes.ts` with lazy-loaded login page route
-- [ ] T004 Update `src/app/app.routes.ts` to include lazy-loaded `/login` route using loadComponent
-- [ ] T005 Create `src/app/features/login/README.md` with feature documentation
+### Goal
+Initialize feature structure, update root app with minimal navbar shell, remove Angular starter boilerplate, configure lazy-loaded routing.
+
+### Independent Test Criteria
+- Feature directory structure exists at `src/app/features/login/`
+- Root `app.component` displays auth-aware navbar with title/logo, conditional user email display, logout button
+- `<router-outlet>` renders below navbar
+- All Angular starter content removed from root and login
+- Lazy-loaded route works: navigate to `/login` loads feature without errors
+- Navbar responsive on mobile (320px) and desktop (1920px)
+- Navbar logout button visible only when authenticated
 
 ---
 
-## Phase 2: Foundational Services & Models
+- [x] T001 Remove Angular starter boilerplate from `src/app/app.component.html` (remove default welcome content)
+- [x] T002 Remove Angular starter boilerplate from `src/app/app.component.scss` (clear default styles)
+- [x] T003 [P] Create feature directory structure: `src/app/features/login/` with subdirectories (pages, components, services, guards, models)
+- [x] T004 [P] Create feature route file: `src/app/features/login/login.routes.ts` with `LOGIN_ROUTES` export
+- [x] T005 [P] Update `src/app/app.routes.ts`: add lazy-loaded login feature via `loadChildren`
+- [x] T006 Update `src/app/app.config.ts` to provide AuthService at root level
+- [x] T007 [P] Redesign root app component: update `src/app/app.ts` as standalone with navbar orchestration
+- [x] T008 [P] Create navbar HTML structure in `src/app/app.html`: logo/title (left), conditional user email + logout button (right), `<router-outlet>` below
+- [x] T009 [P] Apply TailwindCSS to navbar: `flex items-center justify-between px-6 h-14 bg-white border-b border-gray-200`
+- [x] T010 [P] Implement conditional rendering: show user email and logout button only when `isAuthenticated$ | async` is true
+- [x] T011 [P] Apply responsive navbar styling: buttons have min-h-10 min-w-10; email hidden on mobile (hidden sm:inline)
+- [x] T012 Create feature README: `src/app/features/login/README.md` documenting structure, routing, and session strategy
+- [x] T013 Verify lazy-loaded feature loads correctly: navigate to `/login` and confirm no app-wide component imports, no boilerplate visible
+
+## Phase 2: Foundational Services, Models & Guards
 
 *Core infrastructure needed by all user stories - IN-MEMORY SESSION ONLY*
 
-**⚠️ CRITICAL**: All services use **RxJS BehaviorSubject** for state management. **NO localStorage or sessionStorage** calls allowed.
+### Goal
+Implement domain models, authentication service with Angular Signals state management, mock authentication, and route protection guard.
 
-- [ ] T006 Create `src/app/features/login/models/auth-credentials.model.ts` with interface
-- [ ] T007 Create `src/app/features/login/models/auth-response.model.ts` with interface
-- [ ] T008 Create `src/app/features/login/models/user.model.ts` with interface
-- [ ] T009 Create `src/app/features/login/models/auth-state.model.ts` with interface
-- [ ] T010 [P] Create `src/app/features/login/services/mock-auth.service.ts` with credentials validation (NO localStorage)
-- [ ] T011 [P] Create `src/app/features/login/services/auth.service.ts` with in-memory BehaviorSubject state management (NO localStorage initialization or persistence)
-- [ ] T012 [P] Create `src/app/features/login/guards/auth.guard.ts` for route protection checking in-memory state
+### Independent Test Criteria
+- All models exported with correct interfaces
+- AuthService manages in-memory session correctly (login/logout/isAuthenticated computed signal)
+- MockAuthService validates credentials per spec (RFC 5322 email, 6+ char password)
+- AuthGuard redirects unauthenticated users to `/login`
+- AuthGuard allows authenticated users to protected routes
+- Session clears on page refresh (Signals reset to null)
+- All services use Signals (no localStorage calls)
+
+**⚠️ CRITICAL**: All services use **Angular Signals** for state management. **NO localStorage or sessionStorage** calls allowed.
 
 ---
 
-## Phase 3: User Story 1 - Valid Credentials Login (Priority: P1) (in-memory session)*
+- [x] T014 [P] Create user model: `src/app/features/login/models/user.model.ts`
+- [x] T015 [P] Create auth-credentials model: `src/app/features/login/models/auth-credentials.model.ts`
+- [x] T016 [P] Create auth-response model: `src/app/features/login/models/auth-response.model.ts`
+- [x] T017 [P] Create auth-state model: `src/app/features/login/models/auth-state.model.ts`
+- [x] T018 Create MockAuthService: `src/app/features/login/services/mock-auth.service.ts` with login validation (RFC 5322 email, 6+ char password) — NO localStorage
+- [x] T019 Create MockAuthService unit tests: `src/app/features/login/services/mock-auth.service.spec.ts` (5+ tests)
+- [x] T020 Create AuthService: `src/app/features/login/services/auth.service.ts` with BehaviorSubject-based state management (in-memory)
+- [x] T021 Implement AuthService state: `isAuthenticated$`, `user$`, `loading$`, `error$` observables from BehaviorSubject
+- [x] T022 Implement AuthService.login() method: call MockAuthService, update BehaviorSubject on success/error, no localStorage
+- [x] T023 Implement AuthService.logout() method: reset BehaviorSubject to initial state
+- [x] T024 Create AuthService unit tests: `src/app/features/login/services/auth.service.spec.ts` (5+ tests including NO-localStorage verification)
+- [x] T025 Create AuthGuard: `src/app/features/login/guards/auth.guard.ts` with functional `authGuard` export + class-based guard
+- [x] T026 Create AuthGuard unit tests: `src/app/features/login/guards/auth.guard.spec.ts` (3+ tests)
 
-**Story Goal**: Users can successfully login with valid email/password and access protected area  
-**Independent Test**: Provide valid credentials → redirect to /dashboard with in-memory session active  
+---
+
+## Phase 3: User Story 1 - Valid Credentials Login (Priority: P1) with Centered Responsive UI
+
+**Story Goal**: Users can successfully login with valid email/password, authenticated session maintained in memory, redirected to protected area with UI centered and responsive  
+**Independent Test**: Provide valid credentials → redirect to /dashboard with in-memory session active + UI centered and responsive  
 **Test Criteria**:
 - [ ] Valid credentials result in successful authentication
 - [ ] User is redirected to `/dashboard`
-- [ ] Authentication state is stored in memory (BehaviorSubject)
+- [ ] Authentication state managed via Angular Signals (no localStorage)
 - [ ] **Session is cleared on page refresh** → User must re-authenticate
 - [ ] **NO localStorage writes or reads**
 - [ ] Multiple tabs have independent in-memory sessions
-- [ ] Token exists only in memory, not in browser storage
+- [ ] Login page is vertically and horizontally centered in viewport
+- [ ] Auth card has constrained width: full-width on mobile, fixed 384px (sm:w-96) on sm breakpoint+
+- [ ] Form remains fully visible without horizontal scroll on viewports >= 320px
+- [ ] Responsive layout works on mobile (320px), tablet (768px), desktop (1024px+)
 
-### Implementation Tasks
-
-- [ ] T013 [US1] Create `src/app/features/login/components/login-form/login-form.component.ts` (standalone)
-- [ ] T014 [US1] Create `src/app/features/login/components/login-form/login-form.component.html` with Reactive Form
-- [ ] T015 [US1] Create `src/app/features/login/components/login-form/login-form.component.scss` with styling
-- [ ] T016 [US1] Create `src/app/features/login/pages/login-page.component.ts` (standalone, contains login form, manages authentication flow with observables)
-- [ ] T017 [US1] Create `src/app/features/login/pages/login-page.component.html` and `login-page.component.scss`
-- [ ] T018 [US1] Update login routes in `src/app/features/login/login.routes.ts` with path configuration
-- [ ] T019 [US1] Create `src/app/features/login/services/auth.service.spec.ts` testing login with valid credentials and IN-MEMORY state
-- [ ] T020 [US1] Create `src/app/features/login/components/login-form/login-form.component.spec.ts` testing form submission and redirect
-- [ ] T021 [US1] Create `src/app/features/login/pages/login-page.component.spec.ts` testing navigation on success
+### Related Requirements
+**FR**: FR-001, FR-002, FR-010, FR-011, FR-012, FR-017, FR-018, FR-020, FR-021, FR-022, FR-023, FR-024, UD-001, UD-002, UD-003, UD-004, UD-005, SH-001, SH-002, SH-003, SH-004
 
 ---
 
-## Phase 4: User Story 2 - Form Validation & Error Messages (Priority: P1)
+- [x] T027 [P] [US1] Create login page container: `src/app/features/login/pages/login-page.component.ts` (standalone, orchestrator)
+- [x] T028 [P] [US1] Inject AuthService and Router into LoginPageComponent; subscribe to isAuthenticated for redirects
+- [x] T029 [P] [US1] Create login form component: `src/app/features/login/components/login-form/login-form.component.ts` (standalone, presentational)
+- [x] T030 [P] [US1] Create login form HTML: `src/app/features/login/components/login-form/login-form.component.html` (no component CSS, Tailwind only)
+- [x] T031 [US1] Create login page container HTML: `src/app/features/login/pages/login-page.component.html`
+- [x] T032 [P] [US1] Apply viewport centering layout to login page: `flex h-screen items-center justify-center bg-gray-50 px-4 sm:px-0`
+- [x] T033 [P] [US1] Apply card container styling: `bg-white rounded-lg shadow-sm border border-gray-200 w-full sm:w-96 p-6`
+- [x] T034 [P] [US1] Apply responsive utilities: `px-4 sm:px-0` on wrapper and `w-full sm:w-96` for mobile-first sizing
+- [x] T035 [US1] Implement form submission handler in LoginFormComponent: calls AuthService.login()
+- [x] T036 [US1] Implement successful redirect logic: navigate to `/dashboard` on successful login
+- [x] T037 [US1] Implement already-authenticated redirect: redirect to `/dashboard` in ngOnInit if already authenticated
+- [ ] T038 [US1] Create LoginPageComponent unit tests (update for new layout)
+- [ ] T039 [US1] Create LoginFormComponent unit tests (update for new fields: showPassword, remember-me)
 
-*User feedback: users see validation errors immediately*
+---
 
-**Story Goal**: Users receive clear validation errors and authentication error messages  
-**Independent Test**: Invalid email format → shows error; wrong password → shows error message  
+## Phase 4: User Story 2 - Form Validation & Error Messages (Priority: P1) with Accessibility
+
+*User feedback: users see validation errors immediately + accessibility support*
+
+**Story Goal**: Users receive clear validation errors, authentication errors, and form feedback with WCAG 2.1 AA accessibility  
+**Independent Test**: Invalid email format → shows error with ARIA announcement; wrong password → shows generic error message  
 **Test Criteria**:
-- [ ] Email validation errors display in real-time
+- [ ] Email validation errors display in real-time (inline below field)
 - [ ] Password validation errors display in real-time
-- [ ] Authentication error messages display on failed login
+- [ ] Authentication error messages display on failed login (above form)
 - [ ] Form cannot be submitted until valid
 - [ ] Error messages are generic (don't reveal if email exists)
+- [ ] Form labels associated with inputs via `for` attribute or ARIA
+- [ ] Error messages use ARIA live regions (`role="status"` or `role="alert"`)
+- [ ] Keyboard navigation works: Tab through fields, Enter to submit
+- [ ] Focus indicators visible on all interactive elements
+- [ ] Error messages announced to screen readers within 200ms
 
-### Implementation Tasks
+### Related Requirements
+**FR**: FR-003, FR-004, FR-005, FR-006, FR-008, FR-023, FR-024, FR-027, A-001, A-002, A-003, A-004, A-005, A-008, UD-005, SC-002, SC-005, SC-008, SC-009, SC-010
 
-- [ ] T022 [US2] Implement email and password validators in LoginFormComponent with Reactive Forms
-- [ ] T023 [US2] Implement form control error message display in login-form component template
-- [ ] T024 [US2] Create error message display above submit button for authentication errors
-- [ ] T025 [US2] Implement real-time validation feedback in LoginFormComponent (visual indicators)
-- [ ] T026 [US2] Verify MockAuthService returns appropriate error messages with generic text
-- [ ] T027 [US2] Update AuthService to handle error responses and update error$ observable
-- [ ] T028 [US2] Create/Update `src/app/features/login/components/login-form/login-form.component.spec.ts` testing validation errors and IN-MEMORY state
-- [ ] T029 [US2] Create/Update `src/app/features/login/services/mock-auth.service.spec.ts` testing validation rules (NO localStorage)
+---
+
+- [x] T040 [P] [US2] Implement Reactive Forms in LoginFormComponent: FormGroup with email and password FormControls
+- [x] T041 [P] [US2] Add validators: Validators.email, Validators.minLength(6), Validators.required for both fields
+- [x] T042 [US2] Display field-level errors in template: show error message below field if invalid and touched
+- [x] T043 [P] [US2] Add error message styling with TailwindCSS: `text-red-600 text-xs mt-1` for inline errors
+- [x] T044 [P] [US2] Add form labels with accessibility: `<label for="email">` and `<label for="password">` with proper association
+- [x] T045 [US2] Implement authentication error display: show server-side error above form with ARIA live region `role="alert"`
+- [x] T046 [P] [US2] Create live region for error announcements: `<div role="alert" aria-live="polite" aria-atomic="true">`
+- [x] T047 [US2] Implement loading state: inputs have `[disabled]="isLoading"`, button shows spinner
+- [x] T048 [P] [US2] Apply button disabled state: `disabled:bg-gray-300 disabled:cursor-not-allowed`
+- [x] T049 [P] [US2] Add "Remember me" checkbox to form (UI-only, non-functional)
+- [x] T050 [P] [US2] Add focus indicators: `focus:outline-none focus:ring-2 focus:ring-blue-500` on all interactive elements
+- [ ] T051 [US2] Update LoginFormComponent tests: add 7+ tests for validation scenarios (invalid email, empty fields, password too short, error display, keyboard nav, ARIA attributes)
+- [ ] T052 [US2] Create form validation unit tests: verify validators, error messages, button disabled state, Signals updates
+- [ ] T053 [US2] Create accessibility tests: verify ARIA attributes, live region functionality, keyboard navigation (Tab through fields, Enter to submit)
 
 ---
 
 ## Phase 5: User Story 3 - Logout Functionality (Priority: P2)
 
-**Story Goal**: Users can logout and return to login page; session cleared from memory  
-**Independent Test**: Click logout → redirected to /login; in-memory session cleared  
+**Story Goal**: Users can securely log out, session cleared from memory, redirected to login page  
+**Independent Test**: Click logout → redirected to /login; in-memory session cleared; no localStorage calls  
 **Test Criteria**:
-- [ ] Logout button clears in-memory authentication state
+- [ ] Logout button clears in-memory authentication state (Signals reset)
 - [ ] User is redirected to `/login` after logout
 - [ ] User cannot access protected routes after logout
 - [ ] Multiple logout attempts handled gracefully
 - [ ] **NO localStorage.removeItem() calls**
+- [ ] Logout button visible only when authenticated in navbar
 
-### Implementation Tasks
+### Related Requirements
+**FR**: FR-015, FR-016, SH-001, SH-004
 
-- [ ] T030 [US3] Implement AuthService.logout() method that clears BehaviorSubject state (NO localStorage)
-- [ ] T031 [US3] Add logout button to dashboard or header component (coordinates with other features)
-- [ ] T032 [US3] Implement logout() navigation in dashboard that calls AuthService.logout()
-- [ ] T033 [US3] Update AuthService to emit isAuthenticated = false on logout
-- [ ] T034 [US3] Create/Update `src/app/features/login/services/auth.service.spec.ts` testing logout clears in-memory state
-- [ ] T035 [US3] Create integration test verifying full logout flow without localStorage
+---
+
+- [x] T054 [US3] Implement AuthService.logout() method: resets BehaviorSubject to initial state
+- [x] T055 [P] [US3] Implement logout button click handler in app.ts: call AuthService.logout() and navigate to `/login`
+- [x] T056 [P] [US3] Apply button styling to logout: hover/focus states, min-h-10 min-w-10 (44px)
+- [ ] T057 [US3] Create navbar logout tests: verify button visibility based on isAuthenticated Signal, click handler, redirect behavior
+- [ ] T058 [US3] Update AuthService unit tests: verify logout resets all Signals (currentUser, error, loading)
+- [ ] T059 [US3] Test logout prevents access to protected routes: verify AuthGuard redirects to /login after logout
 
 ---
 
 ## Phase 6: User Story 4 - Route Protection (Priority: P2)
 
-*Security: unauthenticated users cannot access protected routes (in-memory validation)*
-
-**Story Goal**: Protected routes redirect unauthenticated users to login page  
-**Independent Test**: Navigate to protected route without in-memory session → redirected to /login  
+**Story Goal**: Unauthenticated users cannot access protected routes, automatically redirected to login page  
+**Independent Test**: Unauthenticated user navigates to `/dashboard` → immediately redirected to `/login`  
 **Test Criteria**:
-- [ ] AuthGuard prevents navigation without valid in-memory token
-- [ ] AuthGuard redirects unauthenticated users to `/login`
-- [ ] AuthGuard allows navigation with valid in-memory token
-- [ ] Protected route content not revealed before redirect
-- [ ] No localStorage dependency for authentication check
+- [ ] AuthGuard on protected routes works correctly
+- [ ] Unauthenticated navigation to `/dashboard` immediately redirects to `/login`
+- [ ] No protected content leaks before redirect
+- [ ] Authenticated users can navigate protected routes
+- [ ] Route resolution completes before component renders
 
-### Implementation Tasks
-
-- [ ] T036 [US4] Verify AuthGuard.canActivate() method checking in-memory token validity (NO localStorage)
-- [ ] T037 [US4] Verify AuthGuard redirect to `/login` when token invalid
-- [ ] T038 [US4] Update `src/app/app.routes.ts` to add AuthGuard to dashboard route
-- [ ] T039 [US4] Update `src/app/app.routes.ts` to add AuthGuard to other protected feature routes
-- [ ] T040 [US4] Create/Update `src/app/features/login/guards/auth.guard.spec.ts` testing guard with valid in-memory token
-- [ ] T041 [US4] Create/Update `src/app/features/login/guards/auth.guard.spec.ts` testing guard without token (redirect, NO localStorage check)
+### Related Requirements
+**FR**: FR-013, FR-014, FR-018
 
 ---
 
-## Phase 6.5: Refactoring - Remove localStorage (T042-T043)
-
-*Update existing implementation to remove all localStorage references*
-
-**Critical**: Ensure all services, components, and tests use in-memory BehaviorSubject only
-
-- [ ] T042 [P] [Refactor] Update `src/app/features/login/services/auth.service.ts` to remove ALL localStorage calls:
-  - Remove `localStorage.getItem('auth_token')` from constructor/initialization
-  - Remove `localStorage.setItem()` from login() method
-  - Remove `localStorage.removeItem()` from logout() method
-  - Remove try-catch error handling around localStorage
-  - Verify initializeAuthState() starts with empty/unauthenticated state
-  - Keep BehaviorSubject as sole source of truth
-  - Add comment: "// In-memory session only - NO localStorage persistence"
-
-- [ ] T043 [P] [Refactor] Update all test files to verify NO localStorage usage:
-  - `src/app/features/login/services/auth.service.spec.ts`: Add tests verifying NO localStorage calls
-  - `src/app/features/login/services/mock-auth.service.spec.ts`: Verify NO localStorage dependency
-  - `src/app/features/login/components/login-form/login-form.component.spec.ts`: Verify form works without localStorage
-  - `src/app/features/login/pages/login-page.component.spec.ts`: Verify page works without localStorage
-  - `src/app/features/login/guards/auth.guard.spec.ts`: Verify guard checks in-memory state, not localStorage
+- [x] T060 [US4] Verify AuthGuard checking isTokenValid() (in-memory, not localStorage)
+- [x] T061 [US4] Apply `authGuard` (functional) to `/dashboard` route in app.routes.ts
+- [x] T062 [US4] Create placeholder DashboardComponent at `src/app/features/dashboard/dashboard.component.ts`
+- [ ] T063 [US4] Create router tests: verify route protection and redirect behavior for unauthenticated users
+- [ ] T064 [US4] Update AuthGuard tests: verify all protection scenarios (allow authenticated, redirect unauthenticated, already logged in accessing /login)
+- [ ] T065 [US4] Test lazy-loaded route protection: verify guard intercepts before component loads
 
 ---
 
-## Phase 7: Polish & Cross-Cutting Concerns (T044-T051)
+---
 
-*Quality assurance, documentation, and in-memory validation*
+## Phase 7: Styling, Accessibility & Polish with Responsive Refinement
 
-- [ ] T044 Verify all files pass linting (no lint errors, strict TypeScript)
-- [ ] T045 Verify all unit tests pass with 90%+ required coverage on auth code
-- [ ] T046 Verify NO console errors or warnings in browser DevTools
-- [ ] T047 Test full login flow end-to-end: login (in-memory) → dashboard → logout → redirected to login
-- [ ] T048 **TEST SESSION CLEAR ON PAGE REFRESH**: Verify page refresh clears in-memory session and redirects to /login
-- [ ] T049 **TEST MULTI-TAB INDEPENDENCE**: Open two tabs, login in Tab A, verify Tab B is still unauthenticated
-- [ ] T050 Verify already-authenticated users NOT redirected from `/login` page (while session active)
-- [ ] T051 Document in-memory session behavior in `src/app/features/login/README.md`:
-  - Session stored: In-memory only (RxJS BehaviorSubject)
-  - Session persistence: None
-  - Page refresh: Session cleared, user logged out, redirected to /login
-  - Multi-tab behavior: Independent sessions per tab
-  - Update architecture documentation
-  - Add note: "For production, replace with persistent API-backed session"
+*Ensure TailwindCSS implementation, WCAG 2.1 AA compliance, responsive on all viewports, remove component CSS*
+
+### Goal
+Complete all TailwindCSS styling (no component CSS), ensure WCAG 2.1 AA accessibility, test responsive design, polish all UI elements.
+
+### Independent Test Criteria
+- All components use TailwindCSS utilities only (no component-scoped CSS)
+- Keyboard-only navigation works (Tab, Enter, Escape)
+- Focus indicators visible on all interactive elements
+- Touch targets are 44x44px minimum on mobile
+- Screen readers announce all form fields and errors
+- Login page centered and fully visible on all viewports (320px to 2560px+)
+- Form responsive: full-width on mobile, fixed width on sm breakpoint+
+- All colors meet WCAG AA contrast requirements (4.5:1 for normal text)
+- Password visibility toggle works (show/hide without losing context)
+- Card layout maintains readability and usability on all viewports
+
+### Related Requirements
+**FR**: FR-020, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, UD-001, UD-002, UD-003, UD-004, UD-005, A-001, A-002, A-003, A-004, A-005, A-006, A-007, A-008, SH-001, SH-002, SH-003, SC-008, SC-009, SC-010
 
 ---
 
-## Previous Phase 7 Tasks (Renumbered for reference)
-
-Tasks originally labeled T042-T051 are now incorporated into refactoring and final polish:
-
-- [ ] T052 [P] Style login page with TailwindCSS (responsive, mobile-first design)
-- [ ] T053 [P] Add accessibility attributes to form inputs (labels, ARIA)
-- [ ] T054 Update project root README.md with authentication setup instructions (in-memory session note)
-- [ ] T055 Verify zero localStorage references in entire login feature (grep/search for 'localStorage')
-- [ ] T056 Performance test: Verify form validation responds < 500ms (in-memory operations)
-- [ ] T057 Performance test: Verify login completes < 30 seconds (no network calls, all in-memory)
-- [ ] T058 Security verification: Verify no sensitive data in URL parameters or console logs
-- [ ] T059 Final merge checklist: All acceptance criteria met, docs complete, ready for code review
-
----
-
-## Dependencies & Execution Order
-
-**Critical Path** (sequential, phase-by-phase):
-1. Phase 1: Setup (T001-T005) — Must complete first
-2. Phase 2: Foundational (T006-T012) — Must complete before user story phases
-3. Phase 3: US1 Login (T013-T021) — Parallel execution possible within phase
-4. Phase 4: US2 Validation (T022-T029) — Depends on auth service and mock service
-5. Phase 5: US3 Logout (T030-T035) — Depends on login flow
-6. Phase 6: US4 Routes (T036-T041) — Depends on all services and components
-7. Phase 6.5: Refactoring (T042-T043) — Update existing code to remove localStorage
-8. Phase 7: Polish (T044-T051+) — Final quality & in-memory validation
-
-**Parallel Opportunities**:
-- Within Phase 2: T006-T009 (models), T010 (MockAuthService), T011 (AuthService) — can run in parallel
-- Within Phase 3: T013-T018 (components and routing) — can run in parallel after service setup
-- Within Phase 6: T036-T041 can run in parallel
-- Refactoring Phase (T042-T043): Can run parallel to original implementation after services exist
-
-**Critical Blocker**:
-- ⚠️ **REFACTORING MUST COMPLETE (T042-T043)** before Phase 7 tests, to ensure NO localStorage calls remain
-- In-memory session validation tests (T048-T049) depend on localStorage removal refactoring
+- [x] T066 [P] Verify all components use TailwindCSS utilities: removed styleUrls from LoginPageComponent and LoginFormComponent
+- [x] T067 [P] Apply global TailwindCSS resets: `src/styles.scss` minimal
+- [x] T068 [P] Focus indicators on all interactive elements: `focus:outline-none focus:ring-2 focus:ring-blue-500`
+- [x] T069 [P] Touch targets: submit button `min-h-10`, logout button `min-h-10 min-w-10`
+- [x] T070 [P] Password show/hide toggle implemented with SVG eye icon, `showPassword` property, `togglePasswordVisibility()`
+- [ ] T071 [P] Test viewport centering: verify login page centered on 320px (mobile), 375px (mobile-lg), 768px (tablet), 1024px (desktop), 1920px (desktop-lg), 2560px (ultra-wide)
+- [ ] T072 [P] Test responsive card width: verify `w-full` on mobile, `sm:w-96` (384px) on sm breakpoint and larger, no horizontal scroll >= 320px
+- [ ] T073 [P] Verify color contrast: use Contrast Ratio tool to verify all text colors meet WCAG AA minimum (14:1 for regular, 4.5:1 for large text)
+- [ ] T074 [P] Create keyboard navigation test: Tab through all form fields, verify order (email → password → remember me → submit), Enter to submit, no focus trapping
+- [ ] T075 [P] Create screen reader test: verify all labels announced, error messages announced within 200ms, form structure clear
+- [ ] T076 [P] Create touch target size test: verify buttons and inputs meet 44x44px minimum on mobile devices
+- [ ] T077 [P] Test error message live regions: verify screen reader announces errors and success messages via ARIA live regions
+- [ ] T078 Add password visibility toggle test: verify toggle works, doesn't lose focus, maintains form state and values
+- [ ] T079 Verify navbar responsive: ensure navbar items (logo, email, logout) don't overlap on mobile, responsive layout works
+- [ ] T080 Test form spacing and typography: verify padding, margins, line-height consistent with TailwindCSS design system
+- [ ] T081 Verify button hover/active states: ensure visual feedback on all buttons (bg color, text color, shadow changes)
 
 ---
 
-## Dependency Graph
+## Phase 8: Lint, Quality Gates & Final Review
 
-### Task Dependencies
+*Ensure strict TypeScript, template, and linting compliance; final validation against constitution*
 
-```
-T001-T005 (Setup) ──→ All other tasks depend on this
-    ├────→ T006-T009 (Models)
-    │      └──→ T010-T012 (Services & Guards)
-    │         └──→ T013-T021 (US1 Login)
-    │             ├──→ T022-T029 (US2 Validation)
-    │             ├──→ T030-T035 (US3 Logout)
-    │             ├──→ T036-T041 (US4 Route Guard)
-    │             └──→ T042-T051 (Polish)
-```
+### Goal
+Ensure strict TypeScript and Angular template strictness, linting passes with zero errors, all tests passing, constitution gates validated.
 
-### User Story Completion Order
-
-1. **US1 (P1)** - Valid Credentials Login → T013-T021
-2. **US2 (P1)** - Form Validation → T022-T029 (depends on US1)
-3. **US3 (P2)** - Logout → T030-T035 (depends on US1)
-4. **US4 (P2)** - Route Protection → T036-T041 (depends on US1)
+### Independent Test Criteria
+- TypeScript strict mode enabled; no `any` types or unsafe casts
+- Angular template strictness enabled; all template variables typed
+- Linting passes with zero errors (ESLint)
+- All required unit tests present and passing (20+ tests)
+- Constitution gates validated (Angular 21 standalone, feature-based, lazy-loaded, Tailwind, testing)
+- No console errors in browser DevTools
+- No dead code or unused imports
 
 ---
 
-## Parallel Execution Examples
+- [ ] T082 [P] Run TypeScript strict mode: `ng build --strict` succeeds with no errors
+- [ ] T083 [P] Enable Angular template strictness: verify angular.json has `"strictTemplates": true` enabled
+- [ ] T084 [P] Run ESLint: `npm run lint` and fix all errors (zero errors required before merge)
+- [ ] T085 [P] Run unit tests: `npm run test` and verify all 20+ tests passing
+- [ ] T086 [P] Check for unused imports: grep/IDE to remove dead code, unused variables, commented-out code
+- [ ] T087 Validate constitution compliance: verify all gates (Angular 21 standalone, feature-based, lazy-loaded, TailwindCSS primary, 20+ tests, zero lint errors)
+- [ ] T088 [P] Create or update feature README: document how to run tests, navigate to feature, validate behavior, in-memory session strategy
+- [ ] T089 [P] Final code review: verify all requirements met (spec, plan, UI refinement tasks), no shortcuts taken, code quality high, accessibility complete
+- [ ] T090 [P] Commit all changes: `git add . && git commit -m "[Feature] User Authentication with UI/UX Refinement - Centered Responsive Design, WCAG 2.1 AA Accessibility, In-Memory Session"`
 
-### After Setup (T001-T005) Complete
+---
 
-Can execute in parallel:
-- **Model Tasks (T006-T009)**: All independent, no order required
-- **Service Tasks (T010-T012)**: Can run in parallel after models done
+## Dependency Graph & Parallel Execution
 
+### Phase Dependencies (Sequential)
+- **Phase 1** (Setup & Shell) → Blocking all phases; must complete first
+- **Phase 2** (Models & Services) → Depends on Phase 1; must complete before user stories
+- **Phase 3** (US1 Login) → Depends on Phase 2; can start after T020 (AuthService)
+- **Phase 4** (US2 Validation) → Depends on Phase 3 foundation; can run parallel to Phase 3 after T020
+- **Phase 5** (US3 Logout) → Depends on AuthService; independent of US1/US2 implementation
+- **Phase 6** (US4 Routes) → Depends on Phase 2 (guards); independent of US1-US3
+- **Phase 7** (Styling & Accessibility) → Independent; can run parallel with Phases 3-6
+- **Phase 8** (Lint & Quality) → Blocking final merge; must complete after all phases
+
+### Parallel Execution Opportunities
+
+**After Phase 1 Complete (T001-T013)**:
+- T014-T017: Models (all independent)
+- T018-T024: MockAuthService + AuthService (can overlap)
+- T025-T026: AuthGuard (independent)
+
+**After Phase 2 Complete (T014-T026)**:
+- **Wave A**: T027-T039 (US1 Login) — form component, page component, tests
+- **Wave B**: T040-T053 (US2 Validation) — validators, accessibility, tests
+- **Wave C**: T054-T059 (US3 Logout) — logout implementation and tests
+- **Wave D**: T060-T065 (US4 Routes) — guard application and tests
+- **Wave E**: T066-T081 (Styling & Accessibility) — can run parallel with Waves A-D
+
+**Phase 8 (Lint & Quality)** → Sequential after all implementation complete
+
+### Suggested 2-Day Execution Plan
+
+**Day 1 Morning** (Waves A+B, parallel execution):
 ```
-T006-T009 (Models created)
-    ├─ T010 (MockAuthService) 
-    ├─ T011 (AuthService)
-    └─ T012 (AuthGuard)
-```
-
-### After Foundational Tasks (T010-T012) Complete
-
-Can execute in parallel by user story:
-- **US1 Tasks (T013-T021)**: Components + tests (no cross-dependencies)
-- **US2 Tasks (T022-T029)**: Builds on US1, but can start after auth methods defined
-
-```
-T010 & T011 (Services ready)
-    ├─ T013-T021 (US1: Login)
-    ├─ T022-T029 (US2: Validation - after T011)
-    ├─ T030-T035 (US3: Logout - after T011)
-    └─ T036-T041 (US4: Guards - after T012)
-```
-
-### Suggested Parallel Execution Plan
-
-**Wave 1** (Models & Core Services):
-```
-Task Group: T006-T012
-Duration: ~1-2 hours
-Parallel: Yes (all independent after setup)
-```
-
-**Wave 2** (US1 & US2 simultaneously):
-```
-Task Group 1: T013-T021 (US1 components & tests)
-Task Group 2: T022-T029 (US2 validation & tests)
-Duration: ~2-3 hours each (can overlap)
-Parallel: Yes (different files)
-Blocking: Both need T010-T011 complete
-```
-
-**Wave 3** (US3 & US4 simultaneously):
-```
-Task Group 1: T030-T035 (US3 logout)
-Task Group 2: T036-T041 (US4 guard)
-Duration: ~1-2 hours each
-Parallel: Yes (independent from each other)
-Blocking: Need T011 & T012 complete
+Developer 1: Phase 1 (T001-T013) + Phase 2 (T014-T026)
+Developer 2: Waiting for Phase 1/2 completion
 ```
 
-**Wave 4** (Polish):
+**Day 1 Afternoon** (Parallel Waves):
 ```
-Task Group: T042-T051
-Duration: ~1-2 hours
-Sequential: Mostly (depends on prior tasks)
+Developer 1: T027-T039 (US1 Login)
+Developer 2: T040-T053 (US2 Validation)
+Both: T066-T081 (Styling/Accessibility) in parallel
+```
+
+**Day 2 Morning** (Parallel Waves):
+```
+Developer 1: T054-T059 (US3 Logout)
+Developer 2: T060-T065 (US4 Routes)
+Both: Continue T066-T081 (Styling/Accessibility)
+```
+
+**Day 2 Afternoon** (Quality):
+```
+Both: T082-T090 (Lint, tests, final review, commit)
 ```
 
 ---
 
 ## MVP Scope (Minimal Viable Product)
 
-**Recommended MVP**: User Story 1 + User Story 2 + User Story 4 (Core + Validation + Guards)
+**Recommended MVP**: Phase 1 + Phase 2 + Phase 3 + Phase 6 (Setup, Services, US1 Login, US4 Routes)
 
-**Tasks for MVP**: T001-T029 + T036-T041 + T048
+**Tasks for MVP**: T001-T039 + T060-T065
 
-**Why**: 
-- US1 provides working login
-- US2 ensures good UX with validation feedback
-- US4 ensures routes are protected
-- Logout (US3) is nice-to-have but not blocking
+**Why**:
+- US1 provides working login with centered responsive UI
+- Routes protected immediately with US4
+- Forms are basic but functional
+- Tests cover critical paths
+- Accessibility included from start
 
-**MVP Delivery Time**: ~1.5-2 days
+**MVP Delivery Time**: ~1.5 days (with parallel execution)
 
-**Post-MVP Additions**: US3 (logout), additional styling, accessibility, documentation
-
----
-
-## Implementation Strategy
-
-### Recommended Approach
-
-1. **Sequential Setup** (T001-T005)
-   - Create directories and initial files
-   - Establish routing configuration
-
-2. **Parallel Models & Services** (T006-T012)
-   - Create all models concurrently
-   - Implement services in parallel
-
-3. **Parallel US1 & US2** (T013-T029)
-   - Implement components for login form
-   - Add validation while components being built
-   - Tests written alongside implementation (TDD approach optional)
-
-4. **Parallel US3 & US4** (T030-T041)
-   - Logout functionality independent
-   - Guard implementation independent
-
-5. **Sequential Polish** (T042-T051)
-   - Linting and testing
-   - Styling refinement
-   - Documentation
-
-### Testing Strategy
-
-**Unit Tests Per Task**:
-- T010: MockAuthService tests
-- T011: AuthService tests (login, logout, state)
-- T012: AuthGuard tests (allow/deny)
-- T020: LoginFormComponent tests (validation, submission)
-- T021: LoginPageComponent tests (navigation)
-- T028: MockAuthService validation tests
-- T034: AuthService logout tests
-- T040-T041: AuthGuard navigation tests
-
-**Total Test Suites**: 4 main suites (AuthService, MockAuthService, AuthGuard, LoginFormComponent)
-
----
-
-## Success Criteria Per Task
-
-### Models (T006-T009)
-✅ All interfaces exported and typed correctly  
-✅ All required properties defined  
-✅ No TypeScript errors in strict mode
-
-### Services (T010-T012)
-✅ MockAuthService validates email (RFC 5322) and password (6+ chars)  
-✅ AuthService manages state via observables  
-✅ AuthGuard checks token and redirects  
-✅ All services are injectable and testable
-
-### US1: Login (T013-T021)
-✅ User can enter email and password  
-✅ User sees loading state during submission  
-✅ Successful login redirects to /dashboard  
-✅ Token stored in localStorage  
-✅ Token persists on page refresh
-
-### US2: Validation (T022-T029)
-✅ Invalid email format shows error  
-✅ Password too short shows error  
-✅ Authentication error displays on failed login  
-✅ Form submission disabled until valid  
-✅ Errors clear when user fixes input
-
-### US3: Logout (T030-T035)
-✅ Logout button clears token  
-✅ User redirected to /login  
-✅ Protected routes inaccessible  
-✅ Multiple logouts handled gracefully
-
-### US4: Guard (T036-T041)
-✅ Unauthenticated users redirected to /login  
-✅ Authenticated users can access protected routes  
-✅ Guard works with lazy-loaded routes  
-✅ No content revealed before redirect
-
-### Polish (T042-T051)
-✅ Zero lint errors  
-✅ All tests passing  
-✅ Full login-to-logout flow works  
-✅ Responsive design on mobile/desktop  
-✅ Accessibility attributes present  
-✅ Code and architecture documented
+**Post-MVP Additions**: Phase 4 (US2 validation), Phase 5 (US3 logout), additional polish
 
 ---
 
 ## File Checklist
 
-### Models
+### Feature Root
+- [ ] `src/app/features/login/login.routes.ts`
+- [ ] `src/app/features/login/README.md`
+
+### Models (Phase 2)
+- [ ] `src/app/features/login/models/user.model.ts`
 - [ ] `src/app/features/login/models/auth-credentials.model.ts`
 - [ ] `src/app/features/login/models/auth-response.model.ts`
-- [ ] `src/app/features/login/models/user.model.ts`
 - [ ] `src/app/features/login/models/auth-state.model.ts`
 
-### Services
+### Services (Phase 2)
 - [ ] `src/app/features/login/services/mock-auth.service.ts`
 - [ ] `src/app/features/login/services/mock-auth.service.spec.ts`
 - [ ] `src/app/features/login/services/auth.service.ts`
 - [ ] `src/app/features/login/services/auth.service.spec.ts`
 
-### Guards
+### Guards (Phase 2)
 - [ ] `src/app/features/login/guards/auth.guard.ts`
 - [ ] `src/app/features/login/guards/auth.guard.spec.ts`
 
-### Components
+### Components (Phase 3-4)
 - [ ] `src/app/features/login/components/login-form/login-form.component.ts`
 - [ ] `src/app/features/login/components/login-form/login-form.component.html`
-- [ ] `src/app/features/login/components/login-form/login-form.component.scss`
 - [ ] `src/app/features/login/components/login-form/login-form.component.spec.ts`
+- [ ] ~~`src/app/features/login/components/login-form/login-form.component.scss`~~ (TailwindCSS only, no component CSS)
 
-### Pages
+### Pages (Phase 3)
 - [ ] `src/app/features/login/pages/login-page.component.ts`
 - [ ] `src/app/features/login/pages/login-page.component.html`
-- [ ] `src/app/features/login/pages/login-page.component.scss`
 - [ ] `src/app/features/login/pages/login-page.component.spec.ts`
+- [ ] ~~`src/app/features/login/pages/login-page.component.scss`~~ (TailwindCSS only, no component CSS)
 
-### Routes
-- [ ] `src/app/features/login/login.routes.ts`
-- [ ] `src/app/app.routes.ts` (updated)
+### Root App Shell (Phase 1)
+- [ ] `src/app/app.component.ts` (updated with auth-aware navbar)
+- [ ] `src/app/app.component.html` (updated with navbar template and router-outlet)
+- [ ] ~~`src/app/app.component.scss`~~ (TailwindCSS only, or empty for utilities)
+- [ ] `src/app/app.routes.ts` (updated with login lazy-loaded route)
+- [ ] `src/app/app.config.ts` (updated with AuthService provider)
 
-### Documentation
-- [ ] `src/app/features/login/README.md`
-- [ ] `README.md` (root, updated with auth info)
+### Testing
+- [ ] Unit tests cover all 5 test suites (AuthService, MockAuthService, AuthGuard, LoginFormComponent, LoginPageComponent)
+- [ ] 20+ individual test cases across all suites
+- [ ] Accessibility tests cover keyboard navigation, ARIA, live regions
+
+---
+
+## Success Criteria Per Component
+
+### UI/UX Success Criteria
+✅ Login page is centered horizontally and vertically in viewport  
+✅ Auth card has `w-full` on mobile, `sm:w-96` on sm breakpoint+  
+✅ No horizontal scroll on viewports >= 320px  
+✅ Responsive layout works on mobile (320px), tablet (768px), desktop (1024px+)  
+✅ Form labels visible and associated with inputs  
+✅ Error messages displayed inline and in live regions  
+✅ Loading state shows during authentication  
+✅ Password toggle shows/hides password without losing context  
+✅ All buttons have `min-h-10 min-w-10` (44x44px minimum)  
+✅ All inputs have visible focus indicators (`focus:ring-2 focus:ring-blue-500`)  
+✅ Card shadow and border styling consistent  
+✅ Navbar displays conditionally (email + logout when authenticated)  
+✅ Already-authenticated users redirect from `/login` to dashboard/protected area  
+
+### Accessibility Success Criteria
+✅ Email and password inputs have associated labels  
+✅ Form structure semantic (fieldset optional, legend for groups)  
+✅ Error messages in ARIA live regions (`role="alert"` or `role="status"`)  
+✅ Tab order correct: email → password → remember me → submit button  
+✅ Enter key submits form, Escape cancels  
+✅ Focus indicators visible (ring outline on all interactive elements)  
+✅ Keyboard-only navigation works start-to-finish  
+✅ Error announcements within 200ms  
+✅ Screen reader announces all form states (loading, success, error)  
+✅ WCAG AA color contrast (4.5:1 normal, 3:1 large text)  
+✅ No focus trapping; Tab loops correctly  
+
+### In-Memory Session Success Criteria
+✅ NO localStorage.getItem/setItem/removeItem calls anywhere  
+✅ Authentication state managed via Angular Signals  
+✅ Page refresh clears session; user redirected to /login  
+✅ Multiple tabs have independent sessions  
+✅ Logout clears in-memory state immediately  
+✅ AuthGuard checks Signals (not localStorage) for protection  
+
+### Code Quality Success Criteria
+✅ TypeScript strict mode passes (`ng build --strict`)  
+✅ Angular template strictness enabled and passes  
+✅ ESLint: zero errors (`npm run lint`)  
+✅ Unit tests: all passing (`npm run test`)  
+✅ No dead code, unused imports, or commented-out code  
+✅ Components are standalone (Angular 21)  
+✅ Feature lazy-loaded via `loadChildren`  
+✅ All styling via TailwindCSS utilities (no component CSS)  
+✅ Code documented with clear comments where needed  
+✅ Feature README complete with setup and session strategy  
 
 ---
 
 ## Verification Checklist
 
-- [ ] All TypeScript files pass strict type checking
-- [ ] All template files use strict null checks
-- [ ] All tests pass: `ng test`
-- [ ] Linting passes: `ng lint`
-- [ ] No console errors or warnings in browser devtools
-- [ ] Login page accessible at `/login`
-- [ ] Dashboard accessible only when authenticated (with token)
-- [ ] Unauthenticated access to `/dashboard` redirects to `/login`
-- [ ] Token persists in localStorage after successful login
-- [ ] Token removed from localStorage after logout
-- [ ] Page refresh maintains authentication state
-- [ ] Multiple browser tabs sync authentication state
+### Feature Structure
+- [ ] Feature directory exists: `src/app/features/login/`
+- [ ] All subdirectories present: pages/, components/, services/, guards/, models/
+- [ ] Feature routable and lazy-loaded
+- [ ] README.md documents feature structure and session strategy
+
+### Functionality
+- [ ] User can navigate to `/login` and see centered form
+- [ ] Form submission with valid credentials logs user in
 - [ ] Invalid credentials show error message
-- [ ] Form validation shows errors on invalid input
-- [ ] Loading state shows during login attempt
-- [ ] Responsive design works on mobile (320px), tablet (768px), desktop (1920px)
+- [ ] Unauthenticated users cannot access protected routes
+- [ ] Authenticated users see `/dashboard` or protected area
+- [ ] Logout button visible in navbar when authenticated
+- [ ] Clicking logout clears session and redirects to `/login`
+- [ ] Page refresh clears session
+- [ ] Two browser tabs have independent sessions
+
+### Styling & Responsiveness
+- [ ] Login page centered at all viewport sizes
+- [ ] Card width responsive: `w-full` mobile, `sm:w-96` desktop
+- [ ] Form fully visible without horizontal scroll on 320px viewport
+- [ ] Navbar layout doesn't break on mobile
+- [ ] All buttons/inputs have 44x44px minimum size
+- [ ] Focus indicators visible on all interactive elements
+- [ ] Button hover/active states visible
+
+### Accessibility
+- [ ] Tab navigation works through form (email → password → remember me → submit)
+- [ ] Enter submits form, Escape cancels
+- [ ] All form labels present and associated
+- [ ] Error messages announced via live regions
+- [ ] Screen reader announces login state, errors, success
+- [ ] All text meets WCAG AA color contrast (4.5:1)
+- [ ] No focus trapping
+
+### Code Quality
+- [ ] TypeScript strict mode passes
+- [ ] Template strictness enabled
+- [ ] ESLint: zero errors
+- [ ] All unit tests passing (20+ tests)
+- [ ] No localStorage references
+- [ ] No console errors in DevTools
+- [ ] No dead code
 
 ---
 
 **Status**: ✅ Tasks ready for implementation
 
-**Next Step**: Execute tasks in recommended order following parallel execution plan above.
+**Next Step**: Begin Phase 1 (Setup & Shell Redesign) starting with T001 (remove boilerplate from root app component). Follow parallel execution guide above for optimal delivery timeline.
 

@@ -9,12 +9,12 @@ import { AuthService } from '../../services/auth.service';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './login-form.component.html',
-  styleUrls: ['./login-form.component.scss'],
 })
 export class LoginFormComponent implements OnInit {
   loginForm!: FormGroup;
   isLoading = false;
   authError: string | null = null;
+  showPassword = false;
 
   constructor(
     private formBuilder: FormBuilder,
@@ -56,6 +56,10 @@ export class LoginFormComponent implements OnInit {
       const credentials = this.loginForm.value;
       this.authService.login(credentials).subscribe();
     }
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
   }
 
   getEmailErrorMessage(): string {

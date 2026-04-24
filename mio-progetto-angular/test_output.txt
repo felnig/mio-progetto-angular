@@ -1,0 +1,8 @@
+
+> mio-progetto-angular@0.0.0 test
+> ng test --watch=false
+
+[33mΓ¥»[39m Building...
+[32mΓ£ö[39m Building...
+Application bundle generation failed. [3.272 seconds] - 2026-04-24T10:32:33.686Z
+

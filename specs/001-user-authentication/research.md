@@ -1,8 +1,8 @@
-# Research & Design Decisions: User Authentication
+# Research: User Authentication Feature
 
-**Created**: 2026-04-23  
-**Feature**: User Authentication  
-**Related Plan**: [plan.md](plan.md)
+Date: 2026-04-24  
+Status: Complete – All decisions resolved  
+Related Plan: [plan.md](plan.md)
 
 ---
 

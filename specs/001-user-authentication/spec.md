@@ -16,6 +16,13 @@
 - Q: What are the credential validation rules? → A: Standard email format (RFC 5322) + password minimum 6 characters
 - Q: How should HTTP error codes be handled? → A: 401 displays "Invalid email or password" error; 403 redirects to login with optional "session expired" message
 
+### Session 2026-04-24
+
+- Q: Should "Remember me" checkbox persist session across page refresh? → A: No persistence – checkbox is UI-only; continue clearing session on page refresh per existing no-persistence requirement
+- Q: Should root app display a shell layout (navbar/footer) or remain minimal? → A: Auth-aware shell – root component wraps router-outlet with navbar showing authenticated user email and logout button
+- Q: Which responsive breakpoints guide login card layout? → A: TailwindCSS defaults (sm:640px, md:768px, lg:1024px); card uses `w-full sm:w-96` (full-width mobile, fixed width on sm+)
+- Q: Should accessibility be included in UI spec? → A: Yes – add keyboard navigation (Tab/Enter), ARIA labels, focus indicators, and live regions for error/success messages (WCAG 2.1 AA baseline)
+
 ## User Scenarios & Testing
 
 ### User Story 1 - User Login with Valid Credentials (Priority: P1)
@@ -94,6 +101,11 @@ Unauthenticated users cannot directly access protected routes and are automatica
 - What is the behavior if the authentication service is temporarily unavailable during a login attempt?
 - What happens when a user tries to logout multiple times in quick succession?
 - Network interruption during page transition: User lands on login (pre-authenticated state lost)
+- Very small viewports (< 320px): Card maintains readability and usability
+- Very large viewports (> 2560px): Card does not exceed visual balance; constrained width prevents oversized form
+- Touch devices: Touch targets (buttons, inputs) are at least 44x44 pixels; no hover-only states
+- Focus management: After error message display, focus moved to error region (live announcement)
+- Tab focus trapping: Tab key should not trap focus outside login form during active form interaction
 
 ## Requirements
 
@@ -118,6 +130,14 @@ Unauthenticated users cannot directly access protected routes and are automatica
 - **FR-017**: System MUST clear authentication state on page reload/refresh, causing automatic logout and redirect to login
 - **FR-018**: System MUST automatically redirect already-authenticated users away from the login page to `/dashboard`
 - **FR-019**: System MUST securely handle authentication tokens (avoid storing sensitive data in URL parameters)
+- **FR-020**: System MUST display the login page centered both vertically and horizontally within the viewport
+- **FR-021**: System MUST present the login form within a card-like container with constrained width (similar to authentication card pattern)
+- **FR-022**: System MUST render responsively across mobile and desktop devices using TailwindCSS breakpoints (full-width on mobile, fixed width on sm and larger)
+- **FR-023**: System MUST organize login form with clear visual hierarchy: title → email input → password input → "Remember me" checkbox → submit button → support links
+- **FR-024**: System MUST apply clean, minimal styling: light borders, regular spacing, strong text legibility, and consistent padding
+- **FR-025**: System MUST remove irrelevant Angular framework default content (e.g., default welcome messages, boilerplate components)
+- **FR-026**: System MUST display a root app shell with minimal navbar containing: app title/logo, authenticated user email (if logged in), and logout button (if logged in)
+- **FR-027**: System MUST include "Remember me" checkbox in login form UI (non-functional; state is not persisted per FR-011)
 
 ### Key Entities
 
@@ -137,6 +157,34 @@ Unauthenticated users cannot directly access protected routes and are automatica
 - **SC-005**: Invalid login attempts display clear error messages that do not expose information about whether an email exists in the system
 - **SC-006**: 95% of authentication requests complete within 2 seconds
 - **SC-007**: All sensitive authentication-related operations are logged for security audit purposes
+- **SC-008**: Login page is visually centered on all viewport sizes; form remains fully visible without horizontal scroll on viewports ≥ 320px
+- **SC-009**: Keyboard-only users can complete login using Tab/Enter keys with visible focus indicators on all interactive elements
+- **SC-010**: Error and success messages are announced to screen readers via ARIA live regions within 200ms of trigger
+
+## UI/UX & Accessibility Requirements
+
+### Visual Design
+- **UD-001**: Login form rendered in centered card layout, vertically and horizontally centered in viewport
+- **UD-002**: Card width constrained to `w-96` (384px) on breakpoint `sm` and larger; full viewport width (minus padding) on smaller screens
+- **UD-003**: Responsive behavior: TailwindCSS defaults apply (sm:640px, md:768px, lg:1024px)
+- **UD-004**: Minimal aesthetic: light gray borders (e.g., `border-gray-300`), consistent padding (16px–24px), sans-serif typography with good line height
+- **UD-005**: Form title prominent and clear; field labels directly above inputs; validation errors displayed inline below affected fields
+
+### Accessibility (WCAG 2.1 AA Baseline)
+- **A-001**: All form inputs and buttons MUST be keyboard-accessible (Tab, Shift+Tab, Enter, Space)
+- **A-002**: Visible focus indicators MUST be present on all interactive elements (buttons, inputs, links)
+- **A-003**: Form inputs MUST have associated `<label>` elements with `for` attribute or ARIA attributes
+- **A-004**: Error messages MUST be associated with form fields using `aria-describedby` or `aria-invalid`
+- **A-005**: Error and success messages MUST use ARIA live regions (`role="status"` or `role="alert"`) for screen reader announcement
+- **A-006**: Password input MUST allow toggling visibility (show/hide button) without losing context
+- **A-007**: Touch targets (buttons, inputs) MUST be at least 44x44 pixels for mobile accessibility
+- **A-008**: Color alone MUST not convey error state; use icons, text, or other visual cues in addition
+
+### Root App Shell
+- **SH-001**: Root app component (`app.component`) displays minimal navbar with: logo/title, user email (if authenticated), logout button (if authenticated)
+- **SH-002**: Navbar background and text colors MUST provide sufficient contrast (WCAG AA minimum)
+- **SH-003**: Only `<router-outlet>` rendered below navbar; login feature routes lazy-load into outlet
+- **SH-004**: Navbar logout button triggers authentication state cleanup and redirect to `/login`
 
 ## Assumptions
 
@@ -155,3 +203,11 @@ Unauthenticated users cannot directly access protected routes and are automatica
 - Password minimum requirement is 6 characters (no complexity rules for mock authentication)
 - Authentication tokens are held in memory and not persisted
 - HTTPS would be enforced in production (not required for experimental mock authentication)
+- **UI/UX Assumptions**:
+  - TailwindCSS is the primary styling framework; all breakpoints and utilities follow TailwindCSS conventions
+  - "Remember me" checkbox is rendered as UI only; state is intentionally not persisted to align with in-memory-only session strategy
+  - Login page is the primary entry point for unauthenticated users; root app shell does not display login content, only router navigation
+  - Root app navbar is minimal and non-intrusive; full layout shells (sidebars, footers) are deferred to future feature modules
+  - Accessibility compliance targets WCAG 2.1 AA standard at minimum
+  - Screen reader compatibility assumed; form labels and error regions follow semantic HTML patterns
+  - Touch-friendly design assumes minimum 44x44px touch targets for mobile usability

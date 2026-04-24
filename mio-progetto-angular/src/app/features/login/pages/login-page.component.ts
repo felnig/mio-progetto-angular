@@ -10,7 +10,6 @@ import { AuthService } from '../services/auth.service';
   standalone: true,
   imports: [CommonModule, LoginFormComponent],
   templateUrl: './login-page.component.html',
-  styleUrls: ['./login-page.component.scss'],
 })
 export class LoginPageComponent implements OnInit {
   isAuthenticated$!: Observable<boolean>;
