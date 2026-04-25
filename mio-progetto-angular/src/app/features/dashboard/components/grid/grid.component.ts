@@ -6,10 +6,13 @@ import { GridRow } from '../../models/grid.model';
   selector: 'app-grid',
   standalone: true,
   imports: [CommonModule],
+  // :host makes the custom element a block that fills the height passed by the parent
+  styles: [`:host { display: block; height: 100%; }`],
   template: `
-    <div class="border border-gray-200 rounded-lg overflow-hidden">
-      <!-- Grid container with vertical scroll only -->
-      <div class="overflow-y-auto overflow-x-hidden" style="max-height: 500px;">
+    <!-- h-full: fills the wrapper div in the page. flex-col so the scroll area can grow -->
+    <div class="h-full border border-gray-200 rounded-lg overflow-hidden flex flex-col">
+      <!-- flex-1: fills remaining height. overflow-y-auto: vertical scroll. overflow-x-hidden: no h-scroll -->
+      <div class="flex-1 overflow-y-auto overflow-x-hidden">
         <!-- Grid with 7 equal-width columns using CSS Grid with 1fr units -->
         <div
           class="grid gap-px bg-gray-100"
@@ -50,7 +53,6 @@ import { GridRow } from '../../models/grid.model';
       </div>
     </div>
   `,
-  styles: [],
 })
 export class GridComponent {
   @Input() rows: GridRow[] = [];

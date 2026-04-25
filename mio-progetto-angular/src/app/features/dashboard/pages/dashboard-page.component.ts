@@ -19,25 +19,26 @@ import { DashboardIntroComponent } from '../components/dashboard-intro/dashboard
     DashboardIntroComponent,
   ],
   template: `
-    <div class="min-h-screen bg-white">
-      <!-- Page container with vertical scrolling -->
-      <div class="flex flex-col h-screen overflow-y-auto">
-        <!-- Intro section -->
-        <app-dashboard-intro />
+    <!-- h-[90vh]: dashboard occupies 90% of the viewport height -->
+    <div class="h-[90vh] flex flex-col bg-gray-50">
 
-        <!-- Grid section with pagination -->
-        <div class="flex-1 flex flex-col px-6 pb-6 gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <h2 class="text-lg font-semibold text-gray-900">Data Grid</h2>
-            
-            <!-- Page size selector (right side) -->
-            <app-page-size-selector
-              [currentPageSize]="pageSizeSignal()"
-              (pageSizeChange)="onPageSizeChange($event)"
-            />
-          </div>
+      <!-- Intro: shrinks to its natural content height -->
+      <app-dashboard-intro />
 
-          <!-- Pagination controls (top) -->
+      <!-- Grid section: flex-1 + min-h-0 so it takes all remaining height without overflow -->
+      <div class="flex-1 min-h-0 flex flex-col px-6 pt-4 pb-4 gap-3">
+
+        <!-- Title + page size selector: fixed height, does not grow -->
+        <div class="flex-shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <h2 class="text-lg font-semibold text-gray-900">Data Grid</h2>
+          <app-page-size-selector
+            [currentPageSize]="pageSizeSignal()"
+            (pageSizeChange)="onPageSizeChange($event)"
+          />
+        </div>
+
+        <!-- Pagination controls: fixed height -->
+        <div class="flex-shrink-0">
           <app-pagination-controls
             [currentPage]="paginationState().currentPage"
             [totalPages]="paginationState().totalPages"
@@ -46,19 +47,19 @@ import { DashboardIntroComponent } from '../components/dashboard-intro/dashboard
             (previousPage)="goToPreviousPage()"
             (nextPage)="goToNextPage()"
           />
-
-          <!-- Grid -->
-          <app-grid
-            [rows]="pageData()"
-            class="flex-1"
-          />
-
-          <!-- Pagination info -->
-          <div class="mt-2 text-center text-sm text-gray-600">
-            Page {{ paginationState().currentPage }} of {{ paginationState().totalPages }} 
-            ({{ pageSizeSignal() }} rows per page)
-          </div>
         </div>
+
+        <!-- Grid wrapper: flex-1 + min-h-0 = fills remaining height, allows shrinking -->
+        <div class="flex-1 min-h-0">
+          <app-grid [rows]="pageData()" />
+        </div>
+
+        <!-- Page info: fixed height -->
+        <div class="flex-shrink-0 text-center text-sm text-gray-500">
+          Page {{ paginationState().currentPage }} of {{ paginationState().totalPages }}
+          &nbsp;&middot;&nbsp; {{ pageSizeSignal() }} rows per page
+        </div>
+
       </div>
     </div>
   `,
