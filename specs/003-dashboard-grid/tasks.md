@@ -147,56 +147,98 @@ Tasks are organized by **user story** to enable independent implementation and t
   - Test: Column headers match expected names (ID, Name, Email, Category, Status, Date, Amount)
   - Test: Grid renders without errors when rows are provided
 
-- [ ] T016 [US2] Create Pagination Controls component
+- [ ] T016 [US2] Create Page Size Selector component
+  - File: `src/app/features/dashboard/components/page-size-selector/page-size-selector.component.ts`
+  - Standalone: true, imports: [CommonModule, FormsModule]
+  - @Input() currentPageSize: number (default: 10)
+  - @Input() availablePageSizes: number[] = [10, 20, 50]
+  - @Output() pageSizeChange: EventEmitter<number> = new EventEmitter()
+  - Create select dropdown with options: 10, 20, 50 rows per page
+  - Emit pageSizeChange event when user selects new size
+  - Show label: "Rows per page:" with selector
+
+- [ ] T017 [US2] Create Page Size Selector template with Tailwind
+  - File: `src/app/features/dashboard/components/page-size-selector/page-size-selector.component.html`
+  - Render label: "Rows per page:"
+  - Render select dropdown with options [10, 20, 50]
+  - Display currently selected size
+  - (change) event emits pageSizeChange with new value
+  - Use Tailwind: `flex items-center gap-2`
+  - Accessible: proper label-for binding, keyboard navigation
+
+- [ ] T018 [US2] Create Pagination Controls component (updated for page size)
   - File: `src/app/features/dashboard/components/pagination-controls/pagination-controls.component.ts`
-  - Standalone: true, imports: [CommonModule, NgIf]
+  - Standalone: true, imports: [CommonModule, NgIf, PageSizeSelectorComponent]
   - @Input() currentPage: number
   - @Input() totalPages: number
+  - @Input() currentPageSize: number (default: 10)
   - @Output() pageChange: EventEmitter<number> = new EventEmitter()
-  - Render "Page X of Y" indicator
+  - @Output() pageSizeChange: EventEmitter<number> = new EventEmitter()
+  - Render page size selector (pass through pageChange event)
+  - Render "Page X of Y" indicator (recalculates on page size change)
   - Render Previous button (disabled if page = 1)
   - Render Next button (disabled if page = totalPages)
 
-- [ ] T017 [US2] Create pagination controls template with Tailwind
+- [ ] T019 [US2] Create pagination controls template with Tailwind
   - File: `src/app/features/dashboard/components/pagination-controls/pagination-controls.component.html`
-  - Display "Page X of Y" indicator
+  - Include PageSizeSelectorComponent at top
+  - Display "Page X of Y" indicator (updates when total pages changes)
   - Previous button: (click) emits pageChange with (currentPage - 1)
   - Next button: (click) emits pageChange with (currentPage + 1)
-  - Use Tailwind: `flex justify-center gap-2 mt-4`
+  - Use Tailwind: `flex flex-col gap-4 items-center md:flex-row md:justify-between mt-4`
   - Style buttons with Tailwind button classes
+  - Responsive layout: page size selector on top on mobile, inline on desktop
 
-- [ ] T018 [US2] Test Pagination Controls button state
+- [ ] T020 [US2] Test Page Size Selector behavior
+  - File: `src/app/features/dashboard/__tests__/page-size-selector.component.spec.ts`
+  - Test: Selector displays options 10, 20, 50
+  - Test: Current selection displays correctly
+  - Test: Changing selection emits pageSizeChange event with new value
+  - Test: Selector is keyboard accessible (arrow keys, enter)
+  - Test: Label properly associated with select element
+
+- [ ] T021 [US2] Test Pagination Controls button state (updated)
   - File: `src/app/features/dashboard/__tests__/pagination-controls.component.spec.ts`
   - Test: Previous button disabled on page 1
   - Test: Next button disabled on last page
   - Test: Both buttons enabled on middle pages
   - Test: Page indicator displays correct format ("Page X of Y")
   - Test: Button clicks emit pageChange events
+  - Test: Page size selector is rendered and functional
+  - Test: Page indicator updates when total pages changes (e.g., 10 → 5 when size changes from 10 to 20)
 
-- [ ] T019 [US2] Wire pagination to grid component in DashboardPageComponent
+- [ ] T022 [US2] Update PaginationService to support dynamic page size
+  - File: `src/app/features/dashboard/services/pagination.service.ts` (updated)
+  - Add method: `calculateTotalPages(totalRows: number, pageSize: number): number`
+  - Update `getPaginationState()` to accept pageSize parameter: `getPaginationState(page: number, totalRows: number, pageSize: number): PaginationState`
+  - Implement page reset logic: when page size changes, if current page > new max pages, redirect to last valid page
+  - Example: At page 20 (page size 10), change to page size 50 (only 2 pages) → redirect to page 2
+  - Update returned PaginationState to include new pageSize and recalculated totalPages
+
+- [ ] T023 [US2] Unit test PaginationService with dynamic page size
+  - File: `src/app/features/dashboard/__tests__/pagination.service.spec.ts` (updated)
+  - Test: calculateTotalPages returns 10, 5, 2 for page sizes 10, 20, 50 (with 100 total rows)
+  - Test: getPaginationState correctly calculates offset for each page size
+  - Test: Page size change with invalid page number redirects to last valid page
+  - Test: All edge cases (boundary pages, page size transitions)
+
+- [ ] T024 [US2] Wire page size selector to DashboardPageComponent
   - File: `src/app/features/dashboard/pages/dashboard-page.component.ts` (updated)
-  - Bind currentPageSignal to PaginationControlsComponent @Input
-  - Bind pageDataSignal to GridComponent @Input
-  - Listen to PaginationControlsComponent pageChange event
-  - Update currentPageSignal on page change
-  - Verify pagination updates grid data without page reload
+  - Add signal: `pageSizeSignal = signal<number>(10)`
+  - Add computed signal: `totalPagesSignal = computed(() => this.paginationService.calculateTotalPages(100, this.pageSizeSignal()))`
+  - Update `pageDataSignal` to use both currentPageSignal and pageSizeSignal
+  - Listen to PaginationControlsComponent pageSizeChange event
+  - Update pageSizeSignal on change; reset currentPageSignal to 1 or valid page
+  - Verify grid updates immediately with new page size
 
-- [ ] T020 [US2] Test full pagination workflow (page navigation, data updates)
-  - File: `src/app/features/dashboard/__tests__/pagination.integration.spec.ts`
-  - Test: Grid displays rows 1-10 on page 1
-  - Test: Clicking next displays rows 11-20 on page 2
-  - Test: Clicking previous returns to rows 1-10 on page 1
-  - Test: Data updates without full page reload
-  - Test: Page indicator shows correct current page
-  - Test: 100 rows total across 10 pages (10 rows per page)
-
-- [ ] T021 [US2] Test mock dataset displays correctly in grid
-  - File: `src/app/features/dashboard/__tests__/mock-data.grid.integration.spec.ts`
-  - Test: First page shows rows 1-10 with correct data
-  - Test: Last page (10) shows rows 91-100
-  - Test: Middle page shows correct data slice
-  - Test: All 100 rows accessible via pagination
-  - Test: Row data properties map correctly to grid columns
+- [ ] T025 [US2] Test page size change integration in dashboard
+  - File: `src/app/features/dashboard/__tests__/page-size-integration.spec.ts`
+  - Test: Page size selector visible in pagination controls
+  - Test: Changing page size from 10 to 20 shows 5 pages instead of 10
+  - Test: Grid updates to show 20 rows (or fewer on last page)
+  - Test: Page indicator updates (e.g., "Page 1 of 5")
+  - Test: Invalid page number on size change redirects to last valid page
+  - Test: All 100 rows still accessible with different page sizes
 
 ---
 
@@ -204,14 +246,16 @@ Tasks are organized by **user story** to enable independent implementation and t
 
 ### Responsive Styling
 
-- [ ] T022 [US3] Configure CSS Grid to prevent horizontal scrolling
+- [ ] T026 [US3] Configure CSS Grid to prevent horizontal scrolling
   - File: `src/app/features/dashboard/components/grid/grid.component.html` (updated)
   - Ensure `overflow-x: hidden` on grid container
   - Use CSS Grid: `grid-template-columns: repeat(7, 1fr)` (equal-width columns)
   - Columns auto-fit to container width; no fixed column widths
   - Container width: 100% (fills available space)
+  - No `max-width` constraint; allow full width
+  - Remove any width-limiting classes
 
-- [ ] T023 [US3] Test responsive layout at multiple viewport sizes
+- [ ] T027 [US3] Test responsive layout at multiple viewport sizes
   - File: `src/app/features/dashboard/__tests__/responsive-layout.spec.ts`
   - Test: 320px mobile viewport - 7 columns visible, no h-scroll
   - Test: 768px tablet viewport - 7 columns visible, balanced spacing
@@ -220,14 +264,31 @@ Tasks are organized by **user story** to enable independent implementation and t
   - Test: Column widths adjust proportionally (1fr each)
   - Test: Text readable at all viewport sizes (font sizing may vary)
 
-- [ ] T024 [US3] Apply responsive text sizing using Tailwind breakpoints
+- [ ] T028 [US3] Test dynamic reflow on browser zoom changes
+  - File: `src/app/features/dashboard/__tests__/zoom-reflow.spec.ts`
+  - Test: Grid maintains full-width coverage at 75% zoom
+  - Test: Grid maintains full-width coverage at 100% zoom
+  - Test: Grid maintains full-width coverage at 125% zoom
+  - Test: No horizontal scrollbar appears at any zoom level
+  - Test: No empty side margins appear at any zoom level
+  - Test: Column widths scale proportionally with zoom
+
+- [ ] T029 [US3] Test dynamic reflow on viewport resize
+  - File: `src/app/features/dashboard/__tests__/resize-reflow.spec.ts`
+  - Test: Grid reflows when window resized from 1920px to 320px
+  - Test: Grid reflows when window resized from 320px to 1920px
+  - Test: No layout shift or jank during resize
+  - Test: Full-width coverage maintained at all intermediate sizes
+  - Test: No horizontal scrollbar during or after resize
+
+- [ ] T030 [US3] Apply responsive text sizing using Tailwind breakpoints
   - File: `src/app/features/dashboard/components/grid/grid.component.html` (updated)
   - Grid cells: `text-xs md:text-sm lg:text-base`
   - Headers: `text-sm md:text-base font-semibold`
   - Page container: `p-4 md:p-6 lg:p-8` (responsive padding)
   - Verify readability across breakpoints
 
-- [ ] T025 [US3] Test grid scrolling doesn't affect page layout
+- [ ] T031 [US3] Test grid scrolling doesn't affect page layout
   - File: `src/app/features/dashboard/__tests__/scroll-behavior.spec.ts`
   - Test: Page scrolls vertically when content exceeds viewport
   - Test: Grid scrolls internally (vertical only) when constrained
@@ -238,22 +299,25 @@ Tasks are organized by **user story** to enable independent implementation and t
 
 ## Phase 5: User Story 4 (P2) - Grid Vertical Scrolling
 
-### Grid Internal Scrolling
+### Grid Internal Scrolling with Mandatory Sticky Header
 
-- [ ] T026 [P] [US4] Configure grid container with controlled height and vertical scrolling
+- [ ] T032 [P] [US4] Configure grid container with controlled height and vertical scrolling
   - File: `src/app/features/dashboard/components/grid/grid.component.html` (updated)
   - Set grid container: `max-h-96` (or configurable @Input)
   - Apply: `overflow-y-auto overflow-x-hidden`
   - Grid scrolls internally when content exceeds max-height
   - Verify: Only vertical scrollbar visible (no horizontal)
+  - Container fill width: `w-full`
 
-- [ ] T027 [P] [US4] Implement fixed/sticky header row for grid
+- [ ] T033 [P] [US4] Implement mandatory sticky header row for grid
   - File: `src/app/features/dashboard/components/grid/grid.component.html` (updated)
-  - Header row: `sticky top-0 bg-white z-10`
-  - Header remains visible when scrolling grid body
-  - Use Tailwind: `sticky top-0 shadow-sm`
+  - Header row: `sticky top-0 bg-white z-10 shadow-sm`
+  - Header remains visible when scrolling grid body (MANDATORY requirement)
+  - Use Tailwind sticky utility: `sticky top-0`
+  - Ensure header row spans all 7 columns
+  - Test in all supported browsers: Chrome, Firefox, Safari, Edge
 
-- [ ] T028 [P] [US4] Test grid vertical scrolling with fixed header
+- [ ] T034 [P] [US4] Test grid vertical scrolling with fixed header
   - File: `src/app/features/dashboard/__tests__/vertical-scrolling.spec.ts`
   - Test: Grid scrollbar appears when content exceeds max-height
   - Test: Only vertical scrollbar visible (no horizontal)
@@ -261,34 +325,52 @@ Tasks are organized by **user story** to enable independent implementation and t
   - Test: Page scrolling is independent from grid scrolling
   - Test: Scrolling grid doesn't affect other page content
 
+- [ ] T035 [P] [US4] Test sticky header across all supported browsers
+  - File: `src/app/features/dashboard/__tests__/sticky-header-browsers.spec.ts`
+  - Test: Chrome - sticky header remains fixed during grid scrolling
+  - Test: Firefox - sticky header remains fixed during grid scrolling
+  - Test: Safari - sticky header remains fixed during grid scrolling
+  - Test: Edge - sticky header remains fixed during grid scrolling
+  - Test: Header does not flicker or shift during scrolling
+  - Test: Header content remains readable while fixed
+  - Test: Header appears above scrolled rows (z-index correct)
+
+- [ ] T036 [P] [US4] Verify sticky header behavior with different page sizes
+  - File: `src/app/features/dashboard/__tests__/sticky-header-page-sizes.spec.ts`
+  - Test: Sticky header works with page size 10 rows
+  - Test: Sticky header works with page size 20 rows
+  - Test: Sticky header works with page size 50 rows
+  - Test: Header position doesn't change when page size changes
+  - Test: Header remains visible when changing between page sizes
+
 ---
 
 ## Phase 6: User Story 5 (P2) - Multi-Section Dashboard Layout
 
 ### Intro Component and Page Composition
 
-- [ ] T029 [P] [US5] Create DashboardIntroComponent for intro section
+- [ ] T037 [P] [US5] Create DashboardIntroComponent for intro section
   - File: `src/app/features/dashboard/components/dashboard-intro/dashboard-intro.component.ts`
   - Standalone: true, imports: [CommonModule]
   - Display title: "Dashboard"
   - Display introductory text describing the grid feature
   - Use Tailwind styling for section appearance
 
-- [ ] T030 [P] [US5] Create intro component template
+- [ ] T038 [P] [US5] Create intro component template
   - File: `src/app/features/dashboard/components/dashboard-intro/dashboard-intro.component.html`
   - Title: "Dashboard" or similar
   - Description text: Explains grid display, pagination, responsiveness
   - Use Tailwind: padding, margins, typography for section styling
   - Distinct visual appearance from grid section
 
-- [ ] T031 [P] [US5] Update DashboardPageComponent to include intro section
+- [ ] T039 [P] [US5] Update DashboardPageComponent to include intro section
   - File: `src/app/features/dashboard/pages/dashboard-page.component.ts` (updated)
   - Import DashboardIntroComponent
   - Render intro component as first section
   - Render grid section after intro
   - Maintain vertical stacking with Tailwind gap
 
-- [ ] T032 [P] [US5] Test multi-section dashboard layout
+- [ ] T040 [P] [US5] Test multi-section dashboard layout
   - File: `src/app/features/dashboard/__tests__/multi-section-layout.spec.ts`
   - Test: At least 2 distinct sections visible (intro + grid)
   - Test: Sections stack vertically
@@ -296,7 +378,7 @@ Tasks are organized by **user story** to enable independent implementation and t
   - Test: All sections scroll together (page-level scroll)
   - Test: Grid is one section among others (not the entire page)
 
-- [ ] T033 [P] [US5] Add optional footer/additional section below grid (for scroll validation)
+- [ ] T041 [P] [US5] Add optional footer/additional section below grid (for scroll validation)
   - File: `src/app/features/dashboard/pages/dashboard-page.component.html` (updated)
   - Add footer section with simple content
   - Demonstrates that page has multiple sections below grid as well
@@ -308,39 +390,41 @@ Tasks are organized by **user story** to enable independent implementation and t
 
 ### Accessibility
 
-- [ ] T034 Add ARIA labels and semantic HTML for accessibility
+- [ ] T042 Add ARIA labels and semantic HTML for accessibility
   - File: `src/app/features/dashboard/components/grid/grid.component.html` (updated)
   - Grid table: `role="table"`, headers: `role="columnheader"`
   - Rows: `role="row"`, cells: `role="cell"`
   - Add descriptive ARIA labels to all interactive elements
 
-- [ ] T035 Add keyboard navigation support to pagination controls
+- [ ] T043 Add keyboard navigation support to pagination controls
   - File: `src/app/features/dashboard/components/pagination-controls/pagination-controls.component.html` (updated)
   - Previous/Next buttons: keyboard focusable, Enter key triggers click
-  - Tab order: Previous → Next (left to right)
+  - Page size selector: keyboard accessible (arrow keys, enter)
+  - Tab order: Page size selector → Previous → Next (left to right)
   - Verify focus indicators visible (browser default or Tailwind ring)
 
-- [ ] T036 Test accessibility compliance
+- [ ] T044 Test accessibility compliance
   - File: `src/app/features/dashboard/__tests__/accessibility.spec.ts`
   - Test: ARIA labels present on interactive elements
-  - Test: Semantic HTML structure (table, buttons, etc.)
+  - Test: Semantic HTML structure (table, buttons, select, etc.)
   - Test: Keyboard navigation works (Tab through controls, Enter activates)
   - Test: Focus indicators visible on interactive elements
   - Test: Screen reader can identify all interactive elements
+  - Test: Page size selector announces current selection to screen readers
 
 ### Code Quality & Final Review
 
-- [ ] T037 Run TypeScript strict mode check
+- [ ] T045 Run TypeScript strict mode check
   - Command: `npx tsc --noEmit`
   - Fix any type errors or strict mode violations
   - File: `src/app/features/dashboard/**/*.ts`
 
-- [ ] T038 Run ESLint and fix linting violations
+- [ ] T046 Run ESLint and fix linting violations
   - Command: `ng lint`
   - Fix all errors and warnings
   - Ensure zero errors before merge
 
-- [ ] T039 Final review against project constitution
+- [ ] T047 Final review against project constitution
   - Verify all files are standalone components (no NgModules)
   - Verify all code under `src/app/features/dashboard/`
   - Verify TailwindCSS used exclusively (no component CSS)
@@ -353,35 +437,57 @@ Tasks are organized by **user story** to enable independent implementation and t
 
 ### Full Feature Test Suite
 
-- [ ] T040 Run all unit tests and verify 20+ tests pass
+- [ ] T048 Run all unit tests and verify 25+ tests pass
   - Command: `npm run test`
-  - Test files: 6+ spec files with 20+ tests total
+  - Test files: 8+ spec files with 25+ tests total
   - Target coverage: Services 100%, Components >80%, Routes 100%
+  - Include all new tests for page size selector, sticky header, zoom/resize behavior
 
-- [ ] T041 Run test coverage report
+- [ ] T049 Run test coverage report
   - Command: `npm run test:coverage`
   - Generate coverage report: `coverage/` directory
   - Verify coverage meets targets
 
-- [ ] T042 Verify responsive layout test coverage
+- [ ] T050 Verify page size selector test coverage
+  - File: `src/app/features/dashboard/__tests__/page-size-selector.component.spec.ts`
+  - File: `src/app/features/dashboard/__tests__/page-size-integration.spec.ts`
+  - Test page size changes (10 → 20 → 50)
+  - Test page recalculation and reset
+  - Test grid updates with new page sizes
+
+- [ ] T051 Verify sticky header test coverage
+  - File: `src/app/features/dashboard/__tests__/sticky-header-browsers.spec.ts`
+  - File: `src/app/features/dashboard/__tests__/sticky-header-page-sizes.spec.ts`
+  - Test sticky header in all browsers (Chrome, Firefox, Safari, Edge)
+  - Test sticky header with different page sizes
+  - Test no flicker or shift during scrolling
+
+- [ ] T052 Verify responsive and zoom reflow test coverage
+  - File: `src/app/features/dashboard/__tests__/zoom-reflow.spec.ts`
+  - File: `src/app/features/dashboard/__tests__/resize-reflow.spec.ts`
+  - Test grid maintains full-width at different zoom levels
+  - Test grid reflows smoothly on viewport resize
+  - Test no horizontal scrollbar at any zoom or size
+
+- [ ] T053 Verify responsive layout test coverage
   - File: `src/app/features/dashboard/__tests__/responsive-layout.spec.ts`
   - Test multiple viewport sizes
   - Test no horizontal scrollbar at any size
   - Test column auto-fit behavior
 
-- [ ] T043 Verify pagination integration tests
+- [ ] T054 Verify pagination integration tests
   - File: `src/app/features/dashboard/__tests__/pagination.integration.spec.ts`
   - Test full pagination workflow
   - Test data updates without page reload
   - Test edge cases (first page, last page, invalid page)
 
-- [ ] T044 Verify mock data tests
+- [ ] T055 Verify mock data tests
   - File: `src/app/features/dashboard/__tests__/mock-data.service.spec.ts`
   - Test 100 rows generated
   - Test deterministic output
   - Test data structure validity
 
-- [ ] T045 Verify route protection tests
+- [ ] T056 Verify route protection tests
   - File: `src/app/features/dashboard/__tests__/dashboard.routes.spec.ts`
   - Test AuthGuard integration
   - Test unauthenticated redirect
@@ -393,38 +499,51 @@ Tasks are organized by **user story** to enable independent implementation and t
 
 ### Pre-Merge Checklist
 
-- [ ] T046 Manual validation of dashboard feature via quickstart.md
+- [ ] T057 Manual validation of dashboard feature via quickstart.md
   - Navigate through login flow to dashboard
   - Verify all 7 columns display correctly
-  - Verify 10 rows per page displayed
+  - Verify default 10 rows per page displayed
   - Verify pagination controls work (next/previous navigation)
+  - Verify page size selector visible and functional
+  - Test changing page size: 10 → 20 → 50 rows
+  - Verify total pages recalculates (10 → 5 → 2)
   - Verify responsive layout (test mobile, tablet, desktop)
   - Verify no horizontal scrollbar appears
+  - Verify sticky header visible during grid scroll
   - Verify page scrolls vertically
 
-- [ ] T047 Verify no console errors or warnings
+- [ ] T058 Verify no console errors or warnings
   - Open DevTools console while navigating dashboard
+  - Test page size changes, pagination navigation
   - No TypeScript errors
   - No Angular warnings
   - No browser errors
 
-- [ ] T048 Verify performance metrics
+- [ ] T059 Verify performance metrics
   - Route lazy-load time: <100ms
   - Grid render time: <100ms
-  - No layout shift when navigating pages
+  - No layout shift when navigating pages or changing page size
   - Smooth scrolling (both page and grid scrolling)
+  - Smooth grid reflow on zoom and resize
 
-- [ ] T049 Final lint and type check
+- [ ] T060 Test sticky header across all target browsers
+  - Chrome: Sticky header works without flickering
+  - Firefox: Sticky header works without flickering
+  - Safari: Sticky header works without flickering
+  - Edge: Sticky header works without flickering
+
+- [ ] T061 Final lint and type check
   - Command: `ng lint`
   - Command: `npx tsc --noEmit`
   - Command: `npm run test`
   - All must pass with zero errors
 
-- [ ] T050 Feature complete and ready for merge
+- [ ] T062 Feature complete and ready for merge
   - All tasks completed
-  - All tests passing (20+ tests)
+  - All tests passing (25+ tests minimum)
   - All linting passed (zero errors)
   - All constitution gates validated
+  - All browser compatibility verified (sticky header)
   - Ready to merge to main branch
 
 ---
@@ -434,20 +553,27 @@ Tasks are organized by **user story** to enable independent implementation and t
 | Test Category | Count | File(s) |
 |---|---|---|
 | Mock Data Service | 5+ | `mock-data.service.spec.ts` |
-| Pagination Service | 5+ | `pagination.service.spec.ts` |
+| Pagination Service | 6+ | `pagination.service.spec.ts` |
 | Dashboard Page Component | 4+ | `dashboard-page.component.spec.ts` |
 | Grid Component | 4+ | `grid.component.spec.ts` |
-| Pagination Controls | 3+ | `pagination-controls.component.spec.ts` |
+| Page Size Selector | 3+ | `page-size-selector.component.spec.ts` |
+| Pagination Controls | 4+ | `pagination-controls.component.spec.ts` |
 | Route Protection | 3+ | `dashboard.routes.spec.ts` |
 | Responsive Layout | 4+ | `responsive-layout.spec.ts` |
+| Zoom & Reflow | 4+ | `zoom-reflow.spec.ts` |
+| Resize & Reflow | 4+ | `resize-reflow.spec.ts` |
 | Scroll Behavior | 3+ | `scroll-behavior.spec.ts` |
 | Vertical Scrolling | 3+ | `vertical-scrolling.spec.ts` |
+| Sticky Header (Browsers) | 6+ | `sticky-header-browsers.spec.ts` |
+| Sticky Header (Page Sizes) | 3+ | `sticky-header-page-sizes.spec.ts` |
 | Multi-Section Layout | 3+ | `multi-section-layout.spec.ts` |
-| Accessibility | 3+ | `accessibility.spec.ts` |
-| Integration Tests | 3+ | `pagination.integration.spec.ts`, `mock-data.grid.integration.spec.ts` |
-| **TOTAL** | **42+** | **12 spec files** |
+| Accessibility | 4+ | `accessibility.spec.ts` |
+| Page Size Integration | 6+ | `page-size-integration.spec.ts` |
+| Pagination Integration | 3+ | `pagination.integration.spec.ts` |
+| Mock Data Integration | 3+ | `mock-data.grid.integration.spec.ts` |
+| **TOTAL** | **72+** | **19 spec files** |
 
-**Minimum Passing Tests**: 20 (target: 42+)
+**Minimum Passing Tests**: 25 (target: 72+)
 
 ---
 
@@ -458,15 +584,26 @@ T001-T008 (Setup & Data Layer)
     ↓
 T009-T012 (US1: Dashboard Access) ← T001-T008
     ↓
-T013-T021 (US2: Grid & Pagination) ← T001-T008
+T013-T025 (US2: Grid & Pagination with Page Size) ← T001-T008, T009
+    ├─ T016-T021: Page Size Selector
+    ├─ T022-T023: Dynamic Pagination Service
+    └─ T024-T025: Page Size Integration
     ↓
-T022-T025 (US3: Responsive Layout) ← T013-T021
+T026-T031 (US3: Responsive Layout + Zoom/Resize) ← T013-T025
+    ├─ T027: Responsive Layout Tests
+    ├─ T028: Zoom Reflow Tests
+    └─ T029: Resize Reflow Tests
     ↓
-T026-T028 (US4: Vertical Scrolling) ← T013-T021
+T032-T036 (US4: Vertical Scrolling + Sticky Header) ← T013-T025
+    ├─ T033: Sticky Header (MANDATORY)
+    ├─ T035: Cross-Browser Sticky Header Tests
+    └─ T036: Sticky Header with Page Sizes
     ↓
-T029-T033 (US5: Multi-Section) ← T009-T012
+T037-T041 (US5: Multi-Section Layout) ← T009-T012
     ↓
-T034-T049 (Polish, Tests, Validation) ← All previous
+T042-T047 (Polish & Accessibility) ← All previous
+    ↓
+T048-T062 (Tests, Validation, Merge) ← All previous
 ```
 
 ---
@@ -476,28 +613,47 @@ T034-T049 (Polish, Tests, Validation) ← All previous
 **Can execute in parallel** (no dependencies between):
 - T001, T002, T003 (scaffolding tasks) — execute simultaneously
 - T004, T005, T007 (models and services) — can start together after scaffolding
-- T013-T021 (grid and pagination) — mostly parallel; small dependency on T009
-- T022-T025 (responsive) — parallel after T013
-- T026-T028 (scrolling) — parallel after T013
-- T029-T033 (multi-section) — can overlap with T013-T021
+- T013-T025 (grid, pagination, page size) — mostly parallel; T024-T025 depend on T022-T023
+- T026-T031 (responsive, zoom, resize) — parallel after T013
+- T032-T036 (scrolling, sticky header) — parallel after T013
+- T037-T041 (multi-section) — can overlap with T013-T025
+- T042-T047 (accessibility, code quality) — parallel after phase 6
 
 **Critical Path** (sequential blocking):
-T001 → T002 → T003 → (T004, T005, T007 in parallel) → T009 → (T013-T021 parallel) → (T022-T025, T026-T028 parallel) → T034+ → T046-T050
+T001 → T002 → T003 → (T004, T005, T007 in parallel) → T009 → (T013-T025 with page size) → (T026-T031, T032-T036 parallel) → T037-T041 → T042-T062
 
 ---
 
-## Estimated Effort
+## Estimated Effort (Updated)
 
 | Phase | Tasks | Effort | Priority |
 |---|---|---|---|
 | **Phase 1** | T001-T008 | 4-6 hours | Critical |
 | **Phase 2** | T009-T012 | 2-3 hours | P1 |
-| **Phase 3** | T013-T021 | 4-5 hours | P1 |
-| **Phase 4** | T022-T025 | 2-3 hours | P1 |
-| **Phase 5** | T026-T028 | 1-2 hours | P2 |
-| **Phase 6** | T029-T033 | 2-3 hours | P2 |
-| **Phase 7** | T034-T039 | 1-2 hours | Polish |
-| **Phase 8** | T040-T045 | 2-3 hours | QA |
+| **Phase 3** | T013-T025 | 6-8 hours | P1 (includes page size selector) |
+| **Phase 4** | T026-T031 | 3-4 hours | P1 (includes zoom/resize) |
+| **Phase 5** | T032-T036 | 2-3 hours | P2 (includes sticky header tests) |
+| **Phase 6** | T037-T041 | 2-3 hours | P2 |
+| **Phase 7** | T042-T047 | 2-2.5 hours | Polish |
+| **Phase 8** | T048-T056 | 2-3 hours | QA |
+| **Phase 9** | T057-T062 | 1-2 hours | Final |
+| **TOTAL** | **62 tasks** | **24-33 hours** | - |
+
+---
+
+## Key Updates from Clarifications
+
+**Spec Clarifications Integrated**:
+1. **Page Size Selector** (Q1) → Tasks T016-T025 added; PaginationService updated for dynamic sizing
+2. **Sticky Header** (Q2) → Task T033 marks as MANDATORY; T035-T036 add comprehensive browser testing
+3. **Dynamic Reflow** (Q3 + FR-008a) → Tasks T028-T029 add zoom and resize reflow validation
+4. **Content-Driven Grid Height** → Reflected in grid component configuration (no height expansion)
+5. **Full-Width Responsiveness** → T026-T031 ensure full coverage without horizontal scroll
+
+**Test Coverage Increased**:
+- From 20+ to 72+ target tests
+- From 6+ to 19 spec files
+- New test areas: Page size selector, sticky header cross-browser, zoom/resize behavior
 | **Phase 9** | T046-T050 | 1-2 hours | Validation |
 | **TOTAL** | **50 tasks** | **19-29 hours** | — |
 
