@@ -1,44 +1,29 @@
 import { Injectable } from '@angular/core';
-import { GridRow, PaginationState } from '../models/grid.model';
+import { PaginationState } from '../models/grid.model';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class PaginationService {
-  /**
-   * Calculate the offset (starting index) for a given page
-   * Page numbering starts at 1
-   */
   calculateOffset(page: number, pageSize: number): number {
-    const validPage = Math.max(1, page);
-    return (validPage - 1) * pageSize;
+    return (page - 1) * pageSize;
   }
 
-  /**
-   * Slice data for the given page
-   * Returns the correct subset of rows for the requested page
-   */
-  sliceData(data: GridRow[], page: number, pageSize: number): GridRow[] {
+  sliceData<T>(data: T[], page: number, pageSize: number): T[] {
     const offset = this.calculateOffset(page, pageSize);
     return data.slice(offset, offset + pageSize);
   }
 
-  /**
-   * Get pagination state for the given page
-   * Includes computed flags for first/last page detection
-   */
-  getPaginationState(page: number, totalRows: number, pageSize: number): PaginationState {
-    const totalPages = Math.ceil(totalRows / pageSize);
-    const validPage = Math.max(1, Math.min(page, totalPages));
-    const offset = this.calculateOffset(validPage, pageSize);
+  calculateTotalPages(totalItems: number, pageSize: number): number {
+    return Math.ceil(totalItems / pageSize);
+  }
 
+  getPaginationState(currentPage: number, pageSize: number, totalItems: number): PaginationState {
     return {
-      currentPage: validPage,
+      currentPage,
       pageSize,
-      totalPages,
-      isFirstPage: validPage === 1,
-      isLastPage: validPage === totalPages,
-      offset,
+      totalPages: this.calculateTotalPages(totalItems, pageSize),
+      totalItems
     };
   }
 }

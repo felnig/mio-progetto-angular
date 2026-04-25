@@ -1,40 +1,26 @@
-import { Injectable } from '@angular/core';
-import { GridRow } from '../models/grid.model';
+import { Injectable } from "@angular/core";
+import { GridRow } from "../models/grid.model";
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: "root"
 })
 export class MockDataService {
-  private readonly categories = ['A', 'B', 'C', 'D', 'E'];
-  private readonly statuses: Array<'Active' | 'Inactive' | 'Pending'> = ['Active', 'Inactive', 'Pending'];
+  generateData(): GridRow[] {
+    const data: GridRow[] = [];
+    const categories = ["Finance", "Logistics", "Sales", "Admin"];
+    const statuses = ["Active", "Pending", "Archived"];
 
-  /**
-   * Generates exactly 100 rows of deterministic mock data
-   * Uses index-based formula for deterministic generation (not random)
-   */
-  generateRows(count: number = 100): GridRow[] {
-    const rows: GridRow[] = [];
-
-    for (let i = 1; i <= count; i++) {
-      const categoryIndex = (i - 1) % this.categories.length;
-      const statusIndex = (i - 1) % this.statuses.length;
-      const year = 2023 + Math.floor((i - 1) / 33);
-      const month = ((i - 1) % 12) + 1;
-      const day = ((i - 1) % 28) + 1;
-
-      const row: GridRow = {
+    for (let i = 1; i <= 100; i++) {
+      data.push({
         id: i,
-        name: `User ${i}`,
-        email: `user${i}@example.com`,
-        category: this.categories[categoryIndex],
-        status: this.statuses[statusIndex],
-        date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-        amount: Math.round((i * 1234.56) % 10000 * 100) / 100,
-      };
-
-      rows.push(row);
+        name: "User " + i,
+        email: "user" + i + "@example.com",
+        category: categories[i % categories.length],
+        status: statuses[i % statuses.length],
+        date: "2023-01-" + (i % 28 + 1).toString().padStart(2, "0"),
+        amount: i * 15.5
+      });
     }
-
-    return rows;
+    return data;
   }
 }

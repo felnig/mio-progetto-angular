@@ -1,0 +1,17 @@
+<div class="flex flex-col gap-8 p-6 md:p-8">
+  <app-dashboard-intro></app-dashboard-intro>
+
+  <div class="bg-white rounded-lg shadow">
+    <app-grid [rows]="pageDataSignal()"></app-grid>
+    
+    <div class="p-4 border-t">
+      <app-pagination-controls
+        [currentPage]="currentPageSignal()"
+        [totalPages]="totalPagesSignal()"
+        [currentPageSize]="pageSizeSignal()"
+        (pageChange)="onPageChange()"
+        (pageSizeChange)="onPageSizeChange()">
+      </app-pagination-controls>
+    </div>
+  </div>
+</div>
